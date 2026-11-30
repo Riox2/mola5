@@ -1,0 +1,26 @@
+MOLA5 — v1.0
+Özgün online parti oyunları prototipi. Toyla ile resmi bağlantısı yoktur.
+30 farklı oyun modu, 2–12 kişilik kodlu odalar, sohbet, tur ve skor takibi.
+
+YEREL ÇALIŞTIRMA (sunucuyu açan bilgisayarda Node.js 18+ gerekir):
+  npm start
+  http://localhost:3000 adresini açın.
+Oyuncuların Node.js kurması gerekmez. İnternet üzerinden oynamak için sunucuya yayınlayın.
+
+RENDER:
+1. Yeni bir GitHub deposu oluşturun: mola5. Bu klasördeki dosyaları kök dizine yükleyin.
+2. Render'da New Web Service, GitHub deposunu seçin.
+3. Runtime Node, Branch main, Build Command: npm install, Start Command: npm start.
+4. Free plan, Frankfurt, Health Check Path /health. Oyun bağlantısını arkadaşlarınızla paylaşın.
+Alternatif: Render Blueprint ile render.yaml dosyasını kullanın.
+
+TESTLER: npm test (Node.js; 30 mod için izole tur geçişi/puanlama, gizli cevap ve yetki kontrolleri, iki oyunculu HTTP testi).
+İstemci ve sunucu JavaScript sözdizimi kontrol edildi. Gerçek tarayıcıda uçtan uca test tamamlanmadı.
+
+SINIRLAR:
+- Oyunlar özgün ve basitleştirilmiş uyarlamalardır, birebir Toyla klonu değildir.
+- Racon, Telve, Kod Adı, Kırık Telefon, Ters Kayıt, Hızlı Plak ve diğer özel sesli/modlu oyunlar ilk sürümde yoktur.
+- Şehir Pusulası harita yerine koordinat ızgarası; Lezzet Masası fotoğraf yerine seçenekler; takım yarışı soru tabanlı; Su Arenası tur bazlıdır.
+- Harf Maratonu sözlük doğrulaması yapmaz. Çizim, ödeme, sesli sohbet vb. gerçek internet testi yapılmamıştır; uygulamada entegre sesli sohbet yoktur.
+- Odalar ve skorlar RAM'de; sunucu yeniden başlarsa sıfırlanır. Boşta kalan odalar 2 saat sonra silinir. Free Render uyuyabilir.
+- Sub5 Yarışı, ayrı Sub5 sitesinden bağımsız 25 kelimelik kısa yarış prototipidir.
