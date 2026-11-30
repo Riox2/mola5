@@ -5,6 +5,8 @@ for(let g of catalog.filter(g=>!g.extra)){let {r,p}=create('A');let players=[p,j
 
 function extraSample(r,p){let s=r.s,f=r.phase,id=p.id;
 switch(f){
+case'x-record':return 'A'.repeat(4096);
+case'x-record-guess':return s.secret;
 case'x-rule':return s.rules[0];
 case'x-psych-guess':return s.secret;
 case'x-judge':return 'yes';
@@ -29,7 +31,7 @@ case'x-agent-pick':return s.board.findIndex(c=>!c.open&&c.team===s.team);
 default:throw Error(f)
 }}
 for(let g of catalog.filter(g=>g.extra)){let {r,p}=create('A');let players=[p];for(let i=1;i<Math.max(3,g.min);i++)players.push(join(r,String.fromCharCode(65+i)));action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});assert.ok(g.how.length>80,g.id);
-for(let step=0;step<130&&r.phase!=='result';step++){let old=r.phase,stamp=r.started,answers=r.answers;for(let x of players){if(r.answers!==answers||r.phase!==old)break;let v=view(r,x);if(g.id==='psych'&&x.id===r.s.actor)assert.equal(v.view.secret,undefined);if(g.id==='cards'){assert.equal(v.view.hand.length,r.s.hands[x.id].length);assert.equal(v.view.hands,undefined)}if(g.id==='agents'&&!r.s.captains.includes(x.id))assert.ok(v.view.board.every(c=>c.open||c.team===undefined));if(v.eligible&&!v.submitted)action(r,x,{op:'answer',value:extraSample(r,x)})}assert.ok(r.answers!==answers||r.phase!==old,g.id+' stalled '+old)}
+for(let step=0;step<130&&r.phase!=='result';step++){let old=r.phase,stamp=r.started,answers=r.answers;for(let x of players){if(r.answers!==answers||r.phase!==old)break;let v=view(r,x);if(g.id==='psych'&&x.id===r.s.actor)assert.equal(v.view.secret,undefined);if(g.id==='reverse'&&x.id!==r.s.actor)assert.equal(v.view.secret,undefined);if(g.id==='reverse'&&old==='x-record-guess')assert.ok(v.view.audio.length>1000);if(g.id==='cards'){assert.equal(v.view.hand.length,r.s.hands[x.id].length);assert.equal(v.view.hands,undefined)}if(g.id==='agents'&&!r.s.captains.includes(x.id))assert.ok(v.view.board.every(c=>c.open||c.team===undefined));if(v.eligible&&!v.submitted)action(r,x,{op:'answer',value:extraSample(r,x)})}assert.ok(r.answers!==answers||r.phase!==old,g.id+' stalled '+old)}
 assert.equal(r.phase,'result',g.id);action(r,p,{op:'next'});assert.equal(r.round,2,g.id);rooms.delete(r.code);console.log('PASS',g.id)}
 
 let {r,p}=create('Owner'),b=join(r,'Guest'),c=join(r,'Third');action(r,p,{op:'config',game:'bluff'});action(r,p,{op:'start'});assert.equal(view(r,b).view.secret,undefined);for(let x of [p,b,c])action(r,x,{op:'answer',value:'fake '+x.name});assert.equal(view(r,b).view.choices.some(x=>'correct'in x||'owner'in x),false);assert.throws(()=>action(r,b,{op:'answer',value:r.s.choices.find(x=>x.owner===b.id).id}));assert.throws(()=>action(r,b,{op:'next'}));console.log('PASS hidden answers and host permissions');
