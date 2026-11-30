@@ -23,7 +23,9 @@ estimate:['Kıl Payı','📏','Tahmin','Sayısal cevaba en yakın tahmini yap, a
 order:['Sırala','🔢','Bilgi','Beş öğeyi doğru sıraya diz.',2],
 eye:['Göz Kararı','👁️','Algı','Görseldeki noktaları ve oranları tahmin et.',2],
 horse:['Dörtnala','🐎','Yarış','Bilgi sorularıyla atını ilerlet.',2],
-bomb:['Kelime Bombası','💣','Kelime','Verilen heceyi içeren kelimeyi zamanında yaz.',2]
+bomb:['Kelime Bombası','💣','Kelime','Verilen heceyi içeren kelimeyi zamanında yaz.',2],
+reverse:['Ters Kayıt','🎙️','Ses','Kısa bir kaydı tersten dinle ve ifadeyi bul.',3],
+music:['Hızlı Melodi','🎵','Ses','Hızlandırılmış klasik melodiyi tanı.',2]
 };
 Object.assign(games,moreGames);
 const extraIds=new Set(Object.keys(moreGames));
@@ -70,7 +72,9 @@ estimate:'Sayısal soruya tahmin yaz. Tüm tahminler açılınca en yakın oldu�
 order:'Beş öğeyi verilen ölçüte göre en küçükten büyüğe sırala. Her öğeyi yalnız bir kez seç. Doğru yerdeki her öğe 1, kusursuz sıra ayrıca 3 puan.',
 eye:'Gösterilen görselde kaç nokta olduğunu tahmin et. Hedef gizlidir; en yakın tahminler hız sırasıyla değil hata miktarına göre puanlanır.',
 horse:'Her tur dört seçenekli bir bilgi sorusunu cevapla. Doğru cevap atını ilerletir; hızlı doğru cevap daha fazla adım getirir. En ilerideki at finalde kazanır.',
-bomb:'Sırayla verilen heceyi içeren kullanılmamış bir kelime yaz. Süre 12 saniye; geçerli kelime 2 puan. Kullanılmış veya heceyi içermeyen kelime kabul edilmez. Sözlük kontrolü bu sürümde yoktur.'
+bomb:'Sırayla verilen heceyi içeren kullanılmamış bir kelime yaz. Süre 12 saniye; geçerli kelime 2 puan. Kullanılmış veya heceyi içermeyen kelime kabul edilmez. Sözlük kontrolü bu sürümde yoktur.',
+reverse:'Sıradaki anlatıcı gizli kısa ifadeyi mikrofonla kaydeder. Diğer oyuncular ters çevrilmiş kaydı dinler ve doğru ifadeyi tahmin eder. Doğru tahminler hız sırasına göre puan kazanır. Mikrofon izni anlatıcı için gereklidir; kayıt yalnızca oda içinde geçici olarak tutulur.',
+music:'Kamu malı klasik ve geleneksel melodiler sentetik sesle hızlandırılarak çalınır. Önce hızlı, sonra yavaş dinle ve dört seçenekten doğru melodiyi seç. Hızlı doğru cevap daha çok puan getirir. Ticari şarkı kayıtları kullanılmaz.'
 };
 const maxBy={mafia:16,district:7,oracle:8,cards:10,spy:8,water:10,category:10,author:10,bluff:10,number:8};
 const alias={majority:'Sürü',either:'Bu mu O mu?',rating:'Kaç Puan?',tier:'Raf',personality:'Kişilik Testi',food:'Sofra',vote:'Kim Daha?',author:'Kim Dedi?',lie:'Bir Yalan',bluff:'Palavra',clue:'Tek İpucu',scale:'Ayar',spy:'Köstebek',impostor:'Sahtekâr',timing:'Dakik',collision:'Bir İki',fill:'Musluk',emoji:'Emojice',anagram:'Doğrusu Neydi',tug:'Halat Çekme',match:'Ortak Emoji',number:'Sayı Avcısı',previous:'Rötar',category:'İsim Şehir',typing:'Gazla',draw:'Çiz Bul',taboo:'Yasak Kelime',water:'Su Savaşı',geo:'Nerede?',district:'Racon türü',oracle:'Telve türü'};
@@ -80,8 +84,18 @@ const numeric=[['Bir saatte kaç saniye var?',3600],['Dünya çevresi yaklaşık
 const ordering=[['Küçükten büyüğe (km)',[['Ay-Dünya',384400],['Bursa-İstanbul yaklaşık',150],['Dünya çapı',12742],['Maraton',42],['Ekvator',40075]]],['Eskiden yeniye', [['Cumhuriyet ilanı',1923],['Ay yürüyüşü',1969],['İstanbul fethi',1453],['İlk modern olimpiyat',1896],['Berlin Duvarı yıkılışı',1989]]],['Küçükten büyüğe',[['Bir düzine',12],['Bir saat dakika',60],['Bir gün saat',24],['Bir hafta gün',7],['Bir yıl gün',365]]]];
 const symbols2=['🌌','🦋','🌊','🕰️','🔥','🪐','🌳','🗝️','🐉','🪞','🎈','🏰','🌙','🛶','🧭','🦉','🧊','🎭','🍄','🌻','🛸','🧸','🪁','🏔️','🪶','🧩','🐋','🕯️','🌈','🎻'];
 const cardColors=['🔴','🟡','🟢','🔵'];
+const melodyBank=[
+ ['Neşeye Övgü',[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62]],
+ ['Parla Küçük Yıldız',[60,60,67,67,69,69,67,65,65,64,64,62,62,60]],
+ ['Frère Jacques',[60,62,64,60,60,62,64,60,64,65,67,64,65,67]],
+ ['Jingle Bells',[64,64,64,64,64,64,64,67,60,62,64]],
+ ['Für Elise',[76,75,76,75,76,71,74,72,69,60,64,69]],
+ ['Old MacDonald',[67,67,67,62,64,64,62,71,71,69,69,67]]
+];
 function extraStart(r){let s=r.s,g=r.game,ids=r.players.map(p=>p.id);s.ids=ids;
  switch(g){
+ case 'reverse':s.secret=pick(['Kırmızı elma','Sarı balon','Güzel hava','Beyaz kedi','Yeşil çanta','Hızlı tren','Soğuk su','Küçük kuş']);s.q='Gizli ifadeyi mikrofona oku.';phase(r,'x-record',60);break;
+ case 'music':{let a=at(melodyBank,r.round);s.secret=a[0];s.melody=a[1];s.opts=shuffle([a[0],...shuffle(melodyBank.filter(x=>x!==a)).slice(0,3).map(x=>x[0])]);s.q='Hangi melodi?';phase(r,'x-choice',40);break;}
  case 'psych':s.rules=shuffle(secretRules).slice(0,3);s.q='Psikiyatrist dışındaki oyuncular gizli kuralı seçsin.';phase(r,'x-rule',35);break;
  case 'estimate':[s.q,s.secret]=at(numeric,r.round);phase(r,'x-num',40);break;
  case 'order':{let[q,a]=at(ordering,r.round);s.q=q;s.order=[...a].sort((a,b)=>a[1]-b[1]);s.opts=shuffle(a.map(x=>x[0]));phase(r,'x-order',60);break;}
@@ -99,7 +113,8 @@ function extraStart(r){let s=r.s,g=r.game,ids=r.players.map(p=>p.id);s.ids=ids;
 function newCard(){return pick(cardColors)+String(crypto.randomInt(0,10))}
 function extraEligible(r){let s=r.s,ids=s.ids||[],a=s.actor,f=r.phase;switch(f){
 case'x-rule':case'x-judge':case'x-oracle-decoy':case'x-oracle-vote':return ids.filter(id=>id!==a);
-case'x-psych-guess':case'x-oracle-clue':return[a];
+case'x-psych-guess':case'x-oracle-clue':case'x-record':return[a];
+case'x-record-guess':return ids.filter(id=>id!==a);
 case'x-card':case'x-bomb':case'x-district':return [ids[s.turn]];
 case'x-night':return s.alive.filter(id=>['Vampir','Doktor'].includes(s.roles[id]));
 case'x-day':return s.alive;
@@ -108,6 +123,8 @@ case'x-agent-pick':return r.players.filter(p=>p.team===s.team&&p.id!==s.captains
 default:return ids;
 }}
 function extraView(r,p,v){let s=r.s,f=r.phase,id=p.id,g=r.game;v.opts=[];v.extra=true;v.mode=f;v.turn=s.ids?.[s.turn];v.ruleOptions=f==='x-rule'&&id!==s.actor?s.rules:undefined;if(g==='psych'){if(['x-psych-guess','x-judge'].includes(f)&&id!==s.actor)v.secret=s.secret;if(f==='x-judge')v.guess=s.guess;v.actor=s.actor;}
+if(g==='reverse'){if(f==='x-record'&&id===s.actor)v.secret=s.secret;if(f==='x-record-guess')v.audio=s.audio;}
+if(g==='music'){v.melody=s.melody;v.opts=s.opts;}
 if(g==='estimate'&&f==='x-num-vote')v.choices=s.guesses.map((x,i)=>({id:String(i),label:String(x[1])}));
 if(g==='eye'&&f==='x-num')v.dots=s.dots;
 if(g==='order')v.opts=s.opts;
@@ -130,6 +147,7 @@ function xDraw(v){if(!Array.isArray(v)||v.length>500||v.some(l=>!Array.isArray(l
 function extraSubmit(r,p,v){let s=r.s,f=r.phase,id=p.id;
 if(!extraEligible(r).includes(id)||Object.hasOwn(r.answers,id)||now()>r.deadline)throw Error('Sıran değil veya süre doldu.');
 switch(f){
+case'x-record':if(typeof v!=='string'||v.length<1000||v.length>44000||v.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(v))throw Error('Kısa ses kaydı gerekli.');break;
 case'x-rule':if(!s.rules.includes(v))throw Error('Kural seç.');break;
 case'x-judge':if(!['yes','no'].includes(v))throw Error('Oy seç.');break;
 case'x-num':v=Number(v);if(!Number.isFinite(v)||Math.abs(v)>1e12)throw Error('Sayı yaz.');break;
@@ -152,8 +170,10 @@ r.answers[id]=v;if(f==='x-agent-pick'||extraEligible(r).every(x=>Object.hasOwn(r
 }
 function extraTransition(r){let s=r.s,f=r.phase,g=r.game,e=Object.entries(r.answers),rows=[],ids=s.ids,a=s.actor;
 switch(f){
+case'x-record':if(!e.length){xResult(r,[],'Kayıt yapılmadı; tur geçildi.');return}s.audio=e[0][1];s.q='Ters kaydı dinle ve ifadeyi tahmin et.';phase(r,'x-record-guess',60);return;
+case'x-record-guess':{let n=0;for(let[id,v]of e)xAdd(r,rows,id,v,norm(v)===norm(s.secret)?Math.max(1,5-n++):0);if(n)xAdd(r,rows,a,'Anlatıcı',n);delete s.audio;xResult(r,rows,'Gizli ifade: '+s.secret);return}
 case'x-rule':s.secret=xTop(e)||s.rules[0];s.q='Sorular sor, gizli kuralı tahmin et. Sohbeti kullanabilirsin.';phase(r,'x-psych-guess',120);return;
-case'x-psych-guess':if(e.length){s.guess=e[0][1];s.q='Psikiyatrist kuralı buldu mu?';phase(r,'x-judge',30);return}xWin(r,ids.filter(x=>x!==a),'Süre doldu. Kural: '+s.secret);return;
+case'x-psych-guess':if(e.length){s.guess=e[0][1];s.q='Psikiyatrist kuralı buldu mu?';phase(r,'x-judge',30);return}for(let id of ids)xAdd(r,rows,id,'Süre doldu',id===a?0:2);xResult(r,rows,'Gizli kural: '+s.secret);return;
 case'x-judge':{let yes=e.filter(x=>x[1]==='yes').length>e.length/2;for(let id of ids)xAdd(r,rows,id,id===a?(s.guess||'—'):'Kuralı korudu',id===a?(yes?5:0):yes?0:2);xResult(r,rows,'Gizli kural: '+s.secret);return}
 case'x-num':if(g==='estimate'){s.guesses=e;s.q='Gerçeğe en yakın tahmine oy ver.';if(!e.length){xResult(r,[],'Tahmin yok.');return}phase(r,'x-num-vote',30);return}e.sort((a,b)=>Math.abs(a[1]-s.secret)-Math.abs(b[1]-s.secret)).forEach(([id,v],i)=>xAdd(r,rows,id,v,Math.max(1,5-i)));xResult(r,rows,'Doğru sayı: '+s.secret);return;
 case'x-num-vote':{let d=Math.min(...s.guesses.map(x=>Math.abs(x[1]-s.secret)));for(let [id,v] of s.guesses)xAdd(r,rows,id,v,Math.abs(v-s.secret)===d?3:0);for(let[id,v]of e)xAdd(r,rows,id,'Oy: '+s.guesses[Number(v)][1],Math.abs(s.guesses[Number(v)][1]-s.secret)===d?2:0);xResult(r,rows,'Gerçek: '+s.secret);return}
