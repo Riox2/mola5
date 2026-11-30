@@ -144,7 +144,7 @@ function xWin(r,winners,note){let rows=[];for(let id of r.s.ids)xAdd(r,rows,id,w
 function xNext(r,phaseName,seconds,alive){let s=r.s;do{s.turn=(s.turn+1)%s.ids.length}while(alive&&!alive(s.ids[s.turn]));phase(r,phaseName,seconds)}
 function xTop(entries,allowTie=false){let counts=dict();for(let[,v]of entries)counts[v]=(counts[v]||0)+1;let sorted=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);if(!allowTie&&sorted.length>1&&counts[sorted[0]]===counts[sorted[1]])return undefined;return sorted[0]}
 function xDraw(v){if(!Array.isArray(v)||v.length>500||v.some(l=>!Array.isArray(l)||l.length!==4||!l.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))throw Error('Çizim geçersiz.');return v}
-function extraSubmit(r,p,v){let s=r.s,f=r.phase,id=p.id;
+function extraSubmit(r,p,v){let s=r.s,f=r.phase,id=p.id,g=r.game;
 if(!extraEligible(r).includes(id)||Object.hasOwn(r.answers,id)||now()>r.deadline)throw Error('Sıran değil veya süre doldu.');
 switch(f){
 case'x-record':if(typeof v!=='string'||v.length<1000||v.length>44000||v.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(v))throw Error('Kısa ses kaydı gerekli.');break;
