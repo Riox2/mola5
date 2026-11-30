@@ -1,6 +1,38 @@
 'use strict';
 const assert=require('node:assert/strict');const {server,create,join,action,view,catalog,rooms}=require('./server');
 function sample(r,p){let s=r.s,g=r.game,f=r.phase;if(f==='write'){if(g==='lie')return ['Bir','İki','Üç'];return g==='bluff'?'yanlış tahmin':p.name+' cevabı'}if(f==='clue')return g==='clue'?'benzersiz'+p.name:g==='taboo'?'uzaktaki nesne':'ipucu';if(f==='guess'&&s.choices)return s.choices.find(x=>x.owner!==p.id).id;if(g==='scale')return s.secret;if(g==='fill')return s.target;if(g==='category')return Array(5).fill(s.letter+' örnek');if(g==='water')return {x:1,y:2,dir:'N'};if(g==='geo')return {lat:40,lon:30};if(s.opts.length)return s.opts[0];return s.secret||'yanıt'}
-for(let g of catalog){let {r,p}=create('A');let players=[p,join(r,'B'),join(r,'C')];action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});for(let phase=0;phase<3&&r.phase!=='result';phase++){let old=r.phase;r.started=Date.now()-1000;if(old==='draw'){action(r,players.find(x=>x.id===r.s.actor),{op:'draw',line:[0,0,1,1]})}for(let p of players){let v=view(r,p);if(v.eligible&&!v.submitted&&r.phase===old)action(r,p,{op:'answer',value:sample(r,p)})}if(r.phase===old)throw Error(g.id+' failed to transition from '+old)}assert.equal(r.phase,'result',g.id);assert.ok(r.s.result.rows.length,g.id);action(r,p,{op:'next'});assert.equal(r.round,2);rooms.delete(r.code);console.log('PASS',g.id)}
+for(let g of catalog.filter(g=>!g.extra)){let {r,p}=create('A');let players=[p,join(r,'B'),join(r,'C')];action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});for(let phase=0;phase<3&&r.phase!=='result';phase++){let old=r.phase;r.started=Date.now()-1000;if(old==='draw'){action(r,players.find(x=>x.id===r.s.actor),{op:'draw',line:[0,0,1,1]})}for(let p of players){let v=view(r,p);if(v.eligible&&!v.submitted&&r.phase===old)action(r,p,{op:'answer',value:sample(r,p)})}if(r.phase===old)throw Error(g.id+' failed to transition from '+old)}assert.equal(r.phase,'result',g.id);assert.ok(r.s.result.rows.length,g.id);action(r,p,{op:'next'});assert.equal(r.round,2);rooms.delete(r.code);console.log('PASS',g.id)}
+
+function extraSample(r,p){let s=r.s,f=r.phase,id=p.id;
+switch(f){
+case'x-record':return 'A'.repeat(4096);
+case'x-record-guess':return s.secret;
+case'x-rule':return s.rules[0];
+case'x-psych-guess':return s.secret;
+case'x-judge':return 'yes';
+case'x-num':return s.secret;
+case'x-num-vote':return '0';
+case'x-order':return s.order.map(x=>x[0]);
+case'x-choice':return s.secret;
+case'x-bomb':return ({ar:'araba',an:'ananas',el:'elma',ma:'masa',ka:'kalem',su:'suluk',ba:'balon',de:'deniz',at:'atlı',in:'inci'})[s.syllable]+(s.used.length?'a'.repeat(s.used.length):'');
+case'x-oracle-clue':return {card:s.hands[id][0],clue:'gizem'};
+case'x-oracle-decoy':return s.hands[id][0];
+case'x-oracle-vote':return String(s.deck.findIndex(x=>x.owner===s.actor));
+case'x-text':return 'Bir kedi';
+case'x-phone-draw':case'x-alien-draw':return [[0,0,1,1]];
+case'x-phone-guess':return 'Kedi';
+case'x-alien-vote':return s.ids.find(x=>x!==id);
+case'x-card':{let i=s.hands[id].findIndex(c=>c.slice(0,-1)===s.top.slice(0,-1)||c.slice(-1)===s.top.slice(-1));return i<0?'draw':String(i)}
+case'x-night':return s.alive.find(x=>s.roles[id]!=='Vampir'||s.roles[x]!=='Vampir');
+case'x-day':return s.alive.find(x=>x!==id);
+case'x-district':return {op:'hit',target:s.ids.find(x=>x!==id&&s.hp[x]>0&&((s.roles[id]==='Rakip')===(s.roles[x]!=='Rakip')))||s.ids.find(x=>x!==id&&s.hp[x]>0)};
+case'x-agent-clue':return 'nesne';
+case'x-agent-pick':return s.board.findIndex(c=>!c.open&&c.team===s.team);
+default:throw Error(f)
+}}
+for(let g of catalog.filter(g=>g.extra)){let {r,p}=create('A');let players=[p];for(let i=1;i<Math.max(3,g.min);i++)players.push(join(r,String.fromCharCode(65+i)));action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});assert.ok(g.how.length>80,g.id);
+for(let step=0;step<130&&r.phase!=='result';step++){let old=r.phase,stamp=r.started,answers=r.answers;for(let x of players){if(r.answers!==answers||r.phase!==old)break;let v=view(r,x);if(g.id==='psych'&&x.id===r.s.actor)assert.equal(v.view.secret,undefined);if(g.id==='reverse'&&x.id!==r.s.actor)assert.equal(v.view.secret,undefined);if(g.id==='reverse'&&old==='x-record-guess')assert.ok(v.view.audio.length>1000);if(g.id==='cards'){assert.equal(v.view.hand.length,r.s.hands[x.id].length);assert.equal(v.view.hands,undefined)}if(g.id==='agents'&&!r.s.captains.includes(x.id))assert.ok(v.view.board.every(c=>c.open||c.team===undefined));if(v.eligible&&!v.submitted)action(r,x,{op:'answer',value:extraSample(r,x)})}assert.ok(r.answers!==answers||r.phase!==old,g.id+' stalled '+old)}
+assert.equal(r.phase,'result',g.id);action(r,p,{op:'next'});assert.equal(r.round,2,g.id);rooms.delete(r.code);console.log('PASS',g.id)}
+
 let {r,p}=create('Owner'),b=join(r,'Guest'),c=join(r,'Third');action(r,p,{op:'config',game:'bluff'});action(r,p,{op:'start'});assert.equal(view(r,b).view.secret,undefined);for(let x of [p,b,c])action(r,x,{op:'answer',value:'fake '+x.name});assert.equal(view(r,b).view.choices.some(x=>'correct'in x||'owner'in x),false);assert.throws(()=>action(r,b,{op:'answer',value:r.s.choices.find(x=>x.owner===b.id).id}));assert.throws(()=>action(r,b,{op:'next'}));console.log('PASS hidden answers and host permissions');
-(async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let url='http://127.0.0.1:'+server.address().port;const api=async x=>{let res=await fetch(url+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});return {status:res.status,data:await res.json()}};try{assert.equal((await(await fetch(url+'/health')).json()).games,30);assert.match(await(await fetch(url)).text(),/Mola5/);let {data:a}=await api({op:'create',name:'Host'});let {data:b}=await api({op:'join',code:a.code,name:'Guest'});assert.equal(b.players.length,2);assert.equal((await api({op:'start',code:a.code,key:b.key})).status,400);assert.equal((await api({op:'poll',code:a.code,key:'bad'})).status,403);await api({op:'start',code:a.code,key:a.key});await api({op:'answer',code:a.code,key:a.key,value:'Çay'});let result=await api({op:'answer',code:a.code,key:b.key,value:'Çay'});assert.equal(result.data.phase,'result');assert.equal(result.data.players[0].score,3);console.log('PASS real HTTP two-player room');}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let url='http://127.0.0.1:'+server.address().port;const api=async x=>{let res=await fetch(url+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});return {status:res.status,data:await res.json()}};try{assert.equal((await(await fetch(url+'/health')).json()).games,catalog.length);assert.match(await(await fetch(url)).text(),/Mola5/);let {data:a}=await api({op:'create',name:'Host'});let {data:b}=await api({op:'join',code:a.code,name:'Guest'});assert.equal(b.players.length,2);assert.equal((await api({op:'start',code:a.code,key:b.key})).status,400);assert.equal((await api({op:'poll',code:a.code,key:'bad'})).status,403);await api({op:'start',code:a.code,key:a.key});await api({op:'answer',code:a.code,key:a.key,value:'Çay'});let result=await api({op:'answer',code:a.code,key:b.key,value:'Çay'});assert.equal(result.data.phase,'result');assert.equal(result.data.players[0].score,3);console.log('PASS real HTTP two-player room');}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
