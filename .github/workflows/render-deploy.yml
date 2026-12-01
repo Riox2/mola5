@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Syntax checks
-        run: node --check server.js && node --check social.js && node --check chess.js && node --check test.js
+        run: node --check server.js && node --check social.js && node --check chess.js && node --check quiz-bank.js && node --check test.js
       - name: Full regression pass 1
         run: npm test
       - name: Full regression pass 2

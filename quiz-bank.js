@@ -1,0 +1,132 @@
+'use strict';
+const crypto=require('node:crypto');
+const facts=[
+['Tarih','Magna Carta hangi yıl imzalandı?','1215','1066','1453','1492'],
+['Tarih','Westphalia Barışı hangi yılda imzalandı?','1648','1618','1713','1815'],
+['Tarih','Viyana Kongresi hangi yılda sonuçlandı?','1815','1789','1848','1871'],
+['Tarih','Otuz Yıl Savaşları hangi yılda başladı?','1618','1517','1648','1701'],
+['Tarih','Meiji Restorasyonu hangi yılda başladı?','1868','1853','1894','1912'],
+['Tarih','Berlin Duvarı hangi yılda yıkıldı?','1989','1987','1991','1993'],
+['Tarih','İlk Nobel Ödülleri hangi yıl verildi?','1901','1895','1910','1920'],
+['Tarih','Tanzimat Fermanı hangi yıl ilan edildi?','1839','1856','1876','1908'],
+['Tarih','Osmanlı Devleti’nin ilk anayasası Kanun-ı Esasi hangi yıl ilan edildi?','1876','1839','1856','1909'],
+['Tarih','Lozan Barış Antlaşması hangi yıl imzalandı?','1923','1920','1921','1924'],
+['Tarih','Türkiye’de saltanat hangi yıl kaldırıldı?','1922','1920','1923','1924'],
+['Tarih','Türkiye’de halifelik hangi yıl kaldırıldı?','1924','1922','1923','1928'],
+['Tarih','Kadeş Antlaşması hangi iki devlet arasında yapıldı?','Hititler ve Mısır','Asurlular ve Persler','Roma ve Kartaca','Sümerler ve Akadlar'],
+['Tarih','Pön Savaşları hangi iki güç arasında yaşandı?','Roma ve Kartaca','Atina ve Sparta','Pers ve Mısır','Bizans ve Sasani'],
+['Tarih','Rosetta Taşı’nın çözülmesiyle tanınan bilim insanı kimdir?','Jean-François Champollion','Heinrich Schliemann','Howard Carter','Arthur Evans'],
+['Tarih','İpek Yolu’nun Çin’deki önemli doğu başlangıç noktalarından Chang’an bugün hangi kenttir?','Xi’an','Nankin','Şanghay','Guangzhou'],
+['Coğrafya','İstanbul Boğazı hangi iki denizi birbirine bağlar?','Karadeniz ve Marmara','Marmara ve Ege','Ege ve Akdeniz','Karadeniz ve Hazar'],
+['Coğrafya','Babülmendep Boğazı hangi iki su kütlesini bağlar?','Kızıldeniz ve Aden Körfezi','Basra Körfezi ve Umman Körfezi','Akdeniz ve Atlas Okyanusu','Karadeniz ve Marmara'],
+['Coğrafya','Hürmüz Boğazı hangi körfezin çıkışındadır?','Basra Körfezi','Aden Körfezi','Bengal Körfezi','Meksika Körfezi'],
+['Coğrafya','Dünya’nın en derin gölü hangisidir?','Baykal','Tanganika','Superior','Hazar'],
+['Coğrafya','Titicaca Gölü hangi iki ülke arasındadır?','Peru ve Bolivya','Şili ve Arjantin','Brezilya ve Paraguay','Ekvador ve Kolombiya'],
+['Coğrafya','Tuna Nehri hangi denize dökülür?','Karadeniz','Baltık Denizi','Adriyatik Denizi','Kuzey Denizi'],
+['Coğrafya','Ren Nehri hangi denize dökülür?','Kuzey Denizi','Karadeniz','Baltık Denizi','Akdeniz'],
+['Coğrafya','Kilimanjaro hangi ülkededir?','Tanzanya','Kenya','Etiyopya','Uganda'],
+['Coğrafya','Aconcagua hangi ülkededir?','Arjantin','Şili','Peru','Bolivya'],
+['Coğrafya','Avrupa ile Afrika arasındaki Cebelitarık Boğazı hangi denize açılır?','Akdeniz','Karadeniz','Kızıldeniz','Baltık Denizi'],
+['Coğrafya','Bhutan’ın başkenti neresidir?','Thimphu','Katmandu','Dakka','Vientiane'],
+['Coğrafya','Kırgızistan’ın başkenti neresidir?','Bişkek','Duşanbe','Taşkent','Aşkabat'],
+['Coğrafya','Moğolistan’ın başkenti neresidir?','Ulan Batur','Astana','Bişkek','Hohhot'],
+['Coğrafya','Slovenya’nın başkenti neresidir?','Ljubljana','Bratislava','Zagreb','Saraybosna'],
+['Coğrafya','Madagaskar’ın başkenti neresidir?','Antananarivo','Maputo','Lusaka','Harare'],
+['Coğrafya','Mekong Nehri’nin denize ulaştığı ülke hangisidir?','Vietnam','Tayland','Laos','Myanmar'],
+['Bilim','Avogadro sabiti hangi büyüklüğün bir molündeki tanecik sayısını ifade eder?','Madde miktarı','Elektrik akımı','Sıcaklık','Işık şiddeti'],
+['Bilim','SI sisteminde elektriksel direnç birimi nedir?','Ohm','Tesla','Weber','Henry'],
+['Bilim','Manyetik akı yoğunluğunun SI birimi nedir?','Tesla','Weber','Pascal','Farad'],
+['Bilim','Kapasitansın SI birimi nedir?','Farad','Henry','Siemens','Joule'],
+['Bilim','Endüktansın SI birimi nedir?','Henry','Farad','Ohm','Coulomb'],
+['Bilim','Rutherford’un saçılma deneyinde kullanılan tanecikler hangileriydi?','Alfa parçacıkları','Nötronlar','Fotonlar','Pozitronlar'],
+['Bilim','Hücrede ATP üretiminin büyük bölümünün gerçekleştiği organel hangisidir?','Mitokondri','Golgi aygıtı','Lizozom','Ribozom'],
+['Bilim','Ökaryotlarda protein sentezinin gerçekleştiği yapı nedir?','Ribozom','Sentrozom','Lizozom','Çekirdekçik'],
+['Bilim','DNA’da adenin hangi bazla eşleşir?','Timin','Guanin','Sitozin','Urasil'],
+['Bilim','RNA’da timin yerine hangi baz bulunur?','Urasil','Guanin','Sitozin','Adenin'],
+['Bilim','İnsülin üreten pankreas hücreleri hangileridir?','Beta hücreleri','Alfa hücreleri','Delta hücreleri','Asiner hücreler'],
+['Bilim','Kanın pıhtılaşmasında görevli vitamin hangisidir?','K vitamini','C vitamini','B12 vitamini','B1 vitamini'],
+['Bilim','Kanda oksijen taşınmasında başlıca görevli protein nedir?','Hemoglobin','Fibrinojen','Albumin','Keratin'],
+['Bilim','Ozon molekülünde kaç oksijen atomu vardır?','3','2','4','5'],
+['Bilim','pH değeri 3 olan çözeltinin hidrojen iyonu etkinliği pH 5 olanın kaç katıdır?','100','2','10','1000'],
+['Bilim','Işığın kırınımı en doğrudan hangi özelliğini gösterir?','Dalga özelliği','Kütlesi','Elektrik yükü','Kimyasal tepkime hızı'],
+['Bilim','Bir yıldızın tayfındaki kırmızıya kayma genellikle hangi durumu gösterir?','Uzaklaşma','Yaklaşma','Sabit durma','Manyetik alanın yokluğu'],
+['Bilim','Venüs’ün atmosferinin ana bileşeni hangisidir?','Karbondioksit','Oksijen','Hidrojen','Helyum'],
+['Bilim','Güneş’in enerji üretiminin temel süreci nedir?','Nükleer füzyon','Nükleer fisyon','Kimyasal yanma','Radyoaktif alfa bozunması'],
+['Bilim','Merkür’ün doğal uydu sayısı kaçtır?','0','1','2','4'],
+['Bilim','Ganymede hangi gezegenin uydusudur?','Jüpiter','Satürn','Uranüs','Neptün'],
+['Bilim','Triton hangi gezegenin uydusudur?','Neptün','Jüpiter','Mars','Satürn'],
+['Bilim','Titan hangi gezegenin uydusudur?','Satürn','Jüpiter','Uranüs','Neptün'],
+['Edebiyat','İnce Memed romanının yazarı kimdir?','Yaşar Kemal','Orhan Kemal','Kemal Tahir','Sabahattin Ali'],
+['Edebiyat','Kürk Mantolu Madonna kimin eseridir?','Sabahattin Ali','Sait Faik Abasıyanık','Reşat Nuri Güntekin','Peyami Safa'],
+['Edebiyat','Saatleri Ayarlama Enstitüsü kimin romanıdır?','Ahmet Hamdi Tanpınar','Oğuz Atay','Yusuf Atılgan','Orhan Pamuk'],
+['Edebiyat','Tutunamayanlar romanının yazarı kimdir?','Oğuz Atay','Yusuf Atılgan','Adalet Ağaoğlu','Bilge Karasu'],
+['Edebiyat','Anayurt Oteli romanının yazarı kimdir?','Yusuf Atılgan','Oğuz Atay','Orhan Kemal','Tarık Buğra'],
+['Edebiyat','Yaban romanının yazarı kimdir?','Yakup Kadri Karaosmanoğlu','Halide Edip Adıvar','Refik Halit Karay','Reşat Nuri Güntekin'],
+['Edebiyat','Sinekli Bakkal romanının yazarı kimdir?','Halide Edip Adıvar','Suat Derviş','Adalet Ağaoğlu','Fatma Aliye'],
+['Edebiyat','Gılgamış Destanı hangi antik uygarlık geleneğine aittir?','Mezopotamya','Maya','İskandinav','Roma'],
+['Edebiyat','İlahi Komedya’nın yazarı kimdir?','Dante Alighieri','Francesco Petrarca','Giovanni Boccaccio','Niccolò Machiavelli'],
+['Edebiyat','Don Kişot’un yazarı kimdir?','Miguel de Cervantes','Lope de Vega','Victor Hugo','Alexandre Dumas'],
+['Edebiyat','Dönüşüm adlı eseri kim yazmıştır?','Franz Kafka','Thomas Mann','Hermann Hesse','Stefan Zweig'],
+['Edebiyat','Ulysses romanının yazarı kimdir?','James Joyce','Virginia Woolf','Marcel Proust','Samuel Beckett'],
+['Edebiyat','Yüzyıllık Yalnızlık kimin romanıdır?','Gabriel García Márquez','Jorge Luis Borges','Julio Cortázar','Mario Vargas Llosa'],
+['Sanat','Guernica tablosu kime aittir?','Pablo Picasso','Salvador Dalí','Joan Miró','Henri Matisse'],
+['Sanat','Belleğin Azmi tablosunun ressamı kimdir?','Salvador Dalí','René Magritte','Pablo Picasso','Max Ernst'],
+['Sanat','Gece Devriyesi tablosunu kim yapmıştır?','Rembrandt','Vermeer','Rubens','Hals'],
+['Sanat','İnci Küpeli Kız tablosu kime aittir?','Johannes Vermeer','Rembrandt','Jan van Eyck','Pieter Bruegel'],
+['Sanat','Düşünen Adam heykelinin sanatçısı kimdir?','Auguste Rodin','Michelangelo','Donatello','Bernini'],
+['Sanat','Dört Mevsim keman konçertolarının bestecisi kimdir?','Antonio Vivaldi','Johann Sebastian Bach','Georg Friedrich Händel','Arcangelo Corelli'],
+['Sanat','Sihirli Flüt operasının bestecisi kimdir?','Wolfgang Amadeus Mozart','Ludwig van Beethoven','Joseph Haydn','Franz Schubert'],
+['Sanat','Kuğu Gölü balesinin bestecisi kimdir?','Pyotr İlyiç Çaykovski','İgor Stravinski','Sergey Prokofyev','Nikolay Rimski-Korsakov'],
+['Teknoloji','TCP bağlantısının başlangıcında kullanılan yöntem nedir?','Üç yönlü el sıkışma','Tek yönlü yayın','DNS sorgusu','ARP önbellekleme'],
+['Teknoloji','IPv6 adresi kaç bittir?','128','32','64','256'],
+['Teknoloji','SQL’de gruplandırılmış satırları filtrelemek için hangi ifade kullanılır?','HAVING','WHERE','ORDER BY','DISTINCT'],
+['Teknoloji','Bir ikili arama ağacının dengeli olması durumunda arama karmaşıklığı nedir?','O(log n)','O(n²)','O(n!)','O(n log n)'],
+['Teknoloji','Git’te değişiklikleri bir dalın ucuna yeniden uygulayan komut hangisidir?','rebase','clone','stash','fetch'],
+['Teknoloji','HTTPS bağlantısının şifreli taşıma katmanını hangi protokol sağlar?','TLS','FTP','ARP','ICMP'],
+['Teknoloji','CSS’de esnek kutu düzeni için hangi display değeri kullanılır?','flex','inline','table-cell','contents'],
+['Teknoloji','JSON’da doğru mantıksal değer yazımı hangisidir?','true','True','TRUE','1b'],
+['Spor','Satrançta ilk hamlede beyazın kaç yasal hamlesi vardır?','20','16','22','24'],
+['Spor','Olimpik havuzun standart uzunluğu kaç metredir?','50','25','40','100'],
+['Spor','Modern pentatlonda geleneksel olarak beş dal bulunur. Pentatlon adındaki penta hangi sayıyı ifade eder?','5','4','6','7'],
+['Spor','Bir tenis setinde 6-6 durumunda çoğu standart formatta oynanan özel bölüm nedir?','Tie-break','Deuce','Let','Volley'],
+['Spor','Voleybolda standart belirleyici beşinci set kaç puan üzerinden oynanır?','15','21','25','30'],
+['Spor','Maratonun resmî uzunluğu nedir?','42,195 km','40 km','41,2 km','43,5 km'],
+['Dil','Türkçede “gelmeyecek” sözcüğünün olumsuzluk eki hangisidir?','-me','-ecek','-gel','-cek'],
+['Dil','“Mecazımürsel” hangi söz sanatının diğer adıdır?','Ad aktarması','Benzetme','Kişileştirme','Abartma'],
+['Dil','“Tezat” söz sanatı hangi ilişkiye dayanır?','Karşıtlık','Benzetme','Abartma','İroni'],
+['Dil','Bir sözcüğün eş anlamlısına verilen terim nedir?','Sinonim','Antonim','Homofon','Morfem']
+];
+// Stable facts expressed as original multiple-choice questions.
+const elements=[['Hidrojen','H',1],['Helyum','He',2],['Lityum','Li',3],['Berilyum','Be',4],['Bor','B',5],['Karbon','C',6],['Azot','N',7],['Oksijen','O',8],['Flor','F',9],['Neon','Ne',10],['Sodyum','Na',11],['Magnezyum','Mg',12],['Alüminyum','Al',13],['Silisyum','Si',14],['Fosfor','P',15],['Kükürt','S',16],['Klor','Cl',17],['Argon','Ar',18],['Potasyum','K',19],['Kalsiyum','Ca',20],['Skandiyum','Sc',21],['Titanyum','Ti',22],['Vanadyum','V',23],['Krom','Cr',24],['Manganez','Mn',25],['Demir','Fe',26],['Kobalt','Co',27],['Nikel','Ni',28],['Bakır','Cu',29],['Çinko','Zn',30],['Galyum','Ga',31],['Germanyum','Ge',32],['Arsenik','As',33],['Selenyum','Se',34],['Brom','Br',35],['Kripton','Kr',36],['Rubidyum','Rb',37],['Stronsiyum','Sr',38],['İtriyum','Y',39],['Zirkonyum','Zr',40],['Molibden','Mo',42],['Gümüş','Ag',47],['Kadmiyum','Cd',48],['Kalay','Sn',50],['İyot','I',53],['Ksenon','Xe',54],['Sezyum','Cs',55],['Baryum','Ba',56],['Tungsten','W',74],['Platin','Pt',78],['Altın','Au',79],['Cıva','Hg',80],['Kurşun','Pb',82],['Bizmut','Bi',83],['Radyum','Ra',88],['Uranyum','U',92]];
+for(let i=0;i<elements.length;i++){let e=elements[i],d=[1,5,11].map(k=>elements[(i+k)%elements.length]);facts.push(['Kimya',e[0]+' elementinin sembolü nedir?',e[1],...d.map(x=>x[1])]);facts.push(['Kimya','Atom numarası '+e[2]+' olan element hangisidir?',e[0],...d.map(x=>x[0])])}
+const capitals=[['Norveç','Oslo'],['İsveç','Stockholm'],['Finlandiya','Helsinki'],['İzlanda','Reykjavik'],['Danimarka','Kopenhag'],['Estonya','Tallinn'],['Letonya','Riga'],['Litvanya','Vilnius'],['Polonya','Varşova'],['Çekya','Prag'],['Slovakya','Bratislava'],['Macaristan','Budapeşte'],['Romanya','Bükreş'],['Bulgaristan','Sofya'],['Arnavutluk','Tiran'],['Karadağ','Podgorica'],['Kuzey Makedonya','Üsküp'],['Bosna-Hersek','Saraybosna'],['Hırvatistan','Zagreb'],['Sırbistan','Belgrad'],['Portekiz','Lizbon'],['İrlanda','Dublin'],['Avusturya','Viyana'],['Belçika','Brüksel'],['Lüksemburg','Lüksemburg'],['Malta','Valletta'],['Gürcistan','Tiflis'],['Ermenistan','Erivan'],['Azerbaycan','Bakü'],['Kazakistan','Astana'],['Özbekistan','Taşkent'],['Tacikistan','Duşanbe'],['Türkmenistan','Aşkabat'],['Nepal','Katmandu'],['Bangladeş','Dakka'],['Laos','Vientiane'],['Kamboçya','Phnom Penh'],['Vietnam','Hanoi'],['Myanmar','Naypyidaw'],['Malezya','Kuala Lumpur'],['Filipinler','Manila'],['Yeni Zelanda','Wellington'],['Avustralya','Canberra'],['Kenya','Nairobi'],['Uganda','Kampala'],['Ruanda','Kigali'],['Etiyopya','Addis Ababa'],['Tanzanya','Dodoma'],['Zambiya','Lusaka'],['Zimbabve','Harare'],['Mozambik','Maputo'],['Angola','Luanda'],['Namibya','Windhoek'],['Botsvana','Gaborone'],['Gana','Akra'],['Senegal','Dakar'],['Nijerya','Abuja'],['Fas','Rabat'],['Tunus','Tunus'],['Cezayir','Cezayir'],['Umman','Maskat'],['Katar','Doha'],['Bahreyn','Manama'],['Ürdün','Amman'],['Lübnan','Beyrut'],['Peru','Lima'],['Ekvador','Quito'],['Kolombiya','Bogotá'],['Uruguay','Montevideo'],['Paraguay','Asunción'],['Şili','Santiago'],['Guyana','Georgetown'],['Surinam','Paramaribo'],['Kosta Rika','San José'],['Panama','Panama'],['Jamaika','Kingston'],['Bahamalar','Nassau'],['Barbados','Bridgetown']];
+for(let i=0;i<capitals.length;i++){let [country,capital]=capitals[i],d=[1,4,9].map(k=>capitals[(i+k)%capitals.length]);facts.push(['Coğrafya',country+' ülkesinin başkenti hangisidir?',capital,...d.map(x=>x[1])]);facts.push(['Coğrafya',capital+' hangi ülkenin başkentidir?',country,...d.map(x=>x[0])])}
+const families=[
+['Matematik', (a,b)=>['Bir ürünün '+a*10+' TL fiyatına %'+b+' indirim uygulanıyor. Yeni fiyat kaç TL?',a*10*(100-b)/100,10]],
+['Matematik',(a,b)=>['Bir ürünün '+a*10+' TL fiyatına %'+b+' zam yapılırsa yeni fiyat kaç TL?',a*10*(100+b)/100,10]],
+['Fizik',(a,b)=>['Yer değiştirme yönüyle 60° açı yapan '+(2*a)+' N sabit kuvvet, '+b+' m boyunca kaç joule iş yapar? (cos 60° = 0,5)',a*b,Math.max(1,b)]],
+['Fizik',(a,b)=>['Durgun bir cisim sabit '+(2*a)+' m/s² ivmeyle '+b+' saniye hareket ediyor. Aldığı yol kaç metredir?',a*b*b,Math.max(1,a*b)]],
+['Fizik',(a,b)=>['Seri bağlanmış '+a+' Ω ve '+(2*a)+' Ω dirençlerden '+b+' A akım geçiyor. Toplam gerilim kaç volttur?',3*a*b,a*b]],
+['Fizik',(a,b)=>[''+a+' Ω dirençten '+b+' A akım geçiyor. Dirençte harcanan elektrik gücü kaç watt?',a*b*b,Math.max(1,a*b)]],
+['Fizik',(a,b)=>[''+a+' kW gücündeki cihaz '+b+' dakika çalışırsa kaç kJ enerji harcar?',60*a*b,Math.max(1,a*b)]],
+['Geometri',(a,b)=>['Kare tabanının kenarı '+a+' cm, yüksekliği '+b+' cm olan dik prizmanın hacmi kaç cm³?',a*a*b,Math.max(1,a*b)]],
+['Geometri',(a,b)=>['Kısa tabanı '+a+' cm, uzun tabanı '+(a+8)+' cm, yüksekliği '+b+' cm olan yamuğun alanı kaç cm²?',(a+4)*b,Math.max(1,b)]],
+['Geometri',(a,b)=>['Yarıçapı '+a+' cm ve yüksekliği '+b+' cm olan silindirin hacmi kaç π cm³?',a*a*b,Math.max(1,a*b)]],
+['Matematik',(a,b)=>['Bir aritmetik dizinin ilk terimi '+a+', ortak farkı '+b+'. 12. terim kaçtır?',a+11*b,b]],
+['Matematik',(a,b)=>['Bir aritmetik dizinin ilk terimi '+a+', ortak farkı '+b+'. İlk 10 terimin toplamı kaçtır?',10*a+45*b,5*b]],
+['İstatistik',(a,b)=>['Bir veri grubunda '+a+' ve '+b+' sayılarının yanına hangi sayı eklenirse üç sayının ortalaması '+(a+b)+' olur?',2*(a+b),Math.max(1,b)]],
+['Kimya',(a,b)=>['Kütlesi '+(a*b)+' gram olan bir maddenin mol kütlesi '+a+' g/mol. Bu maddenin miktarı kaç moldür?',b,Math.max(1,Math.round(b/10))]],
+['Teknoloji',(a,b)=>['Her biri '+a+' KiB olan '+b+' dosyanın her birine 2 KiB başlık ekleniyor. Toplam kaç KiB yer kaplar?',(a+2)*b,Math.max(1,b)]]
+];
+// 15 families × 100 × 100 = 150,000 distinct parameterized prompts.
+// Avoid fractional formatting issues using exact integer tenths for percentage answers.
+const generatedCount=150000;
+const fmt=x=>Number.isInteger(x)?String(x):String(Number(x.toFixed(4))).replace('.',',');
+function generated(id){if(!Number.isInteger(id)||id<0||id>=generatedCount)throw Error('Geçersiz soru kimliği');let k=Math.floor(id/10000),a=11+Math.floor(id%10000/100),b=1+id%100;let family=families[k];if(k===0||k===1){a*=10;b=1+id%100}let [q,answer,step]=family[1](a,b);let offsets=[step,-step,2*step];if(answer-step<0)offsets=[step,2*step,3*step];return {id:'g'+id,category:family[0],question:q,answer:fmt(answer),options:[fmt(answer),...offsets.map(x=>fmt(answer+x))],kind:'generated'}}
+const norm=s=>String(s).normalize('NFKC').trim().toLocaleLowerCase('tr');
+const uniqueFacts=[...new Map(facts.map(f=>[norm(f[1]),f])).values()].filter(f=>new Set(f.slice(2).map(norm)).size===4);
+function factual(id){let f=uniqueFacts[id];if(!f)throw Error('Geçersiz soru kimliği');return {id:'f'+id,category:f[0],question:f[1],answer:f[2],options:f.slice(2),kind:'fact'}}
+function shuffled(a,random=crypto.randomInt){a=[...a];for(let i=a.length-1;i>0;i--){let j=random(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+// Mix curated knowledge and generated reasoning rather than allowing numerical variants to dominate.
+function newDeck(rounds,random=crypto.randomInt){let used=new Set(),deck=[],lastFamily=-1;for(let i=0;i<rounds;i++){let q;if(i%4!==3&&used.size<uniqueFacts.length+rounds){let remaining=uniqueFacts.map((_,j)=>j).filter(j=>!used.has('f'+j));if(remaining.length)q=factual(remaining[random(remaining.length)])}if(!q){let family=(lastFamily+1+random(families.length-1))%families.length;lastFamily=family;let id;do{id=family*10000+random(10000)}while(used.has('g'+id));q=generated(id)}used.add(q.id);deck.push({...q,options:shuffled(q.options,random)})}return deck}
+module.exports={generatedCount,factCount:uniqueFacts.length,total:generatedCount+uniqueFacts.length,generated,factual,newDeck};
