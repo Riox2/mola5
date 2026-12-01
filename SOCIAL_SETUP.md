@@ -1,0 +1,9 @@
+# Mola5 sosyal sistemleri
+
+- Hesap: benzersiz Unicode NFKC + büyük/küçük harften bağımsız kullanıcı adı, en az 8 karakter parola, scrypt + salt, HttpOnly oturum çerezi. E-posta veya parola kurtarma henüz yok.
+- Oda: varsayılan özel (kod/davet ile), herkese açık oda listesi yalnızca uygun ve bekleyen açık odaları içerir.
+- Profil: avatar, renk, tema, biyografi, maç/zafer/oyun süresi, favori oyun ve başarılar. Tamamlanan maç başına 25 XP, kazananlara ek 15 XP, her 100 XP bir seviye. Eşit en yüksek pozitif skor beraberlik zaferi sayılır. İptal edilen maçlar puan vermez.
+- Ses: katılım isteğe bağlı, WebRTC P2P, en fazla 8 kişi, mikrofon ve yerel susturma; oda sahibi kapatabilir. Ses sunucuya kaydedilmez; bağlantı için STUN kullanılır. Bazı NAT, kurumsal ağ ve güvenlik duvarlarında TURN gerekir. Render ortamına TURN_URL, TURN_USERNAME, TURN_CREDENTIAL tanımlanabilir. Genel TURN kimlik bilgilerini istemcilere vermek yerine üretimde kısa ömürlü TURN kimlik bilgileri önerilir.
+- Kalıcı depolama: DATABASE_URL tanımlanırsa PostgreSQL'de tek servis örneğine uygun JSON veri tablosu kullanılır. Alternatif olarak MOLA5_DATA_FILE kalıcı diskte bir dosya yoluna ayarlanabilir. Aksi halde .data/accounts.json kullanılır; Render Free örneği yeniden oluşturulduğunda bu dosya kaybolabilir. Bu durumda kullanıcı adı rezervasyonları ve XP kalıcı değildir. DATABASE_URL ilk devreye alınırken mevcut dosya aynı örnekte bulunuyorsa aktarılır. Çoklu instance için ayrı satırlara ve transaction tabanlı veri modeline geçilmeli.
+- Oda durumları RAM'de kalır ve deploy ile sıfırlanır. Profiller kalıcı depolama bağlandığında ayrı saklanır.
+- Test: npm install; npm test. GitHub Actions main push üzerinde iki bağımsız npm test çalıştırır ve ardından Render deploy hook çağırır. Render'ın kendi On Commit ayarı açıksa CI öncesi tetiklenebilir; yalnızca test sonrası deploy için Render Auto-Deploy Off seçin.
