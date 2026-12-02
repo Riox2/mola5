@@ -96,7 +96,8 @@ const anagramBank=require('./anagram-bank');
 const social=require('./social').createSocial(rooms,catalog,{memory:require.main!==module,removePlayer:(r,p)=>action(r,p,{op:'leave'})});
 const battleDictionary=new Set(require('an-array-of-english-words').filter(w=>/^[a-z]+$/.test(w)&& (w.length>1||w==='a'||w==='i')));
 if(battleDictionary.size<100000)throw Error('Word Battle English dictionary is incomplete');
-const trBattleDictionary=new Set([...require('an-array-of-turkish-words'),...require('./turkish-headwords.json')].filter(x=>typeof x==='string').map(x=>x.normalize('NFC').trim().toLocaleLowerCase('tr')).filter(w=>/^[a-zçğıöşüâîû]+$/u.test(w)&&w.length>=2&&w.length<=50));
+const trBattleDictionary=new Set(Array.from({length:8},(_,i)=>fs.readFileSync(path.join(__dirname,'wordbattle-tr','part-'+(i+1)+'.txt'),'utf8')).join('\n').split(/\r?\n/).map(w=>w.trim()).filter(w=>/^[a-zçğıöşüâîû]{2,50}$/u.test(w)&&!/[qwx]/.test(w))); 
+if(trBattleDictionary.size<300000||trBattleDictionary.size>400000)throw Error('Turkish Word Battle vocabulary is incomplete');
 const battleLang=r=>r.battleLanguage==='tr'?'tr':'en';
 const battleLetters='abcdefghijklmnoprstuvw';
 const trBattleLetters='abcçdefg hıijklmnoöprsştuüvyz'.replace(/ /g,'');
@@ -411,4 +412,4 @@ if(u.pathname==='/api'&&['create','join'].includes(b.op)){
  r.touched=now();p.lastSeen=now();if(u.pathname==='/api/voice')return send(res,200,social.voice(r,p,b));
  tick(r);await social.award(r);if(b.op!=='poll')action(r,p,b);await social.award(r);return send(res,200,b.op==='leave'?{ok:true}:view(r,p))
  }catch(e){if(e.code==='ACCOUNT_BANNED')res.setHeader('Set-Cookie','mola5_session=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0');send(res,e.status||400,{error:e.message||'İşlem başarısız.',...(e.code==='ACCOUNT_BANNED'?{code:e.code,ban:e.ban}:{})})}});
-const timer=setInterval(()=>{queuePrune();for(let[code,r]of rooms){if(now()-r.touched>(r.mode==='solo'?300000:7200000))rooms.delete(code);else{tick(r);social.award(r).catch(e=>console.error('XP save:',e.message))}}},1000);timer.unref();if(require.main===module)social.ready.then(()=>server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Mola5 ready'))).catch(()=>{process.exitCode=1});module.exports={server,rooms,create,join,action,view,catalog,tick,battleDictionary};
+const timer=setInterval(()=>{queuePrune();for(let[code,r]of rooms){if(now()-r.touched>(r.mode==='solo'?300000:7200000))rooms.delete(code);else{tick(r);social.award(r).catch(e=>console.error('XP save:',e.message))}}},1000);timer.unref();if(require.main===module)social.ready.then(()=>server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Mola5 ready'))).catch(()=>{process.exitCode=1});module.exports={server,rooms,create,join,action,view,catalog,tick,battleDictionary,trBattleDictionary};
