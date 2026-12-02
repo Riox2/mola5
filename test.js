@@ -182,6 +182,23 @@ let sr=rooms.get(solo.data.code);sr.rounds=1;let bot=sr.players.find(p=>p.bot);b
 tick(sr);assert.ok(Object.hasOwn(sr.answers,bot.id));let soloDone=await api({op:'answer',code:solo.data.code,key:solo.data.key,seq:sr.seq,value:sr.s.opts[0]},sa.cookie);assert.equal(soloDone.status,200);assert.equal(soloDone.data.phase,'result');let ss=await account({op:'stats'},sa.cookie);assert.equal(ss.data.stats.practice.matches,1);assert.equal(ss.data.stats.matches,0);assert.equal(ss.data.stats.history[0].mode,'solo');assert.equal(soloDone.data.social.myProfile.xp,0);
 await api({op:'poll',code:solo.data.code,key:solo.data.key},sa.cookie);assert.equal((await account({op:'stats'},sa.cookie)).data.stats.practice.matches,1);
 await api({op:'leave',code:solo.data.code,key:solo.data.key},sa.cookie);assert.equal(rooms.has(solo.data.code),false);
+// Normal lobby bots: owner-only, real friends can join, no XP.
+let lb=await api({op:'create',game:'majority',visibility:'private'},sa.cookie);assert.equal(lb.status,200);
+const la=(op,data={})=>api({op,code:lb.data.code,key:lb.data.key,...data},sa.cookie);
+let friend=await api({op:'join',code:lb.data.code},sc.cookie);assert.equal(friend.status,200);
+assert.equal((await api({op:'bot-add',code:lb.data.code,key:friend.data.key,difficulty:'easy'},sc.cookie)).status,400);
+let added=await la('bot-add',{difficulty:'medium'});assert.equal(added.status,200);assert.equal(added.data.phase,'lobby');assert.equal(added.data.players.filter(p=>p.bot).length,1);
+assert.equal((await la('config',{game:'draw'})).status,400);
+assert.equal((await la('bot-remove')).data.players.filter(p=>p.bot).length,0);
+assert.equal((await la('bot-add',{difficulty:'easy'})).status,200);
+assert.equal((await la('config',{game:'majority',rounds:1})).status,200);
+let ls=await la('start');assert.equal(ls.status,200);assert.equal((await la('bot-add',{difficulty:'easy'})).status,400);
+let lr=rooms.get(lb.data.code),lp=lr.players.find(p=>p.bot);lp.botSeq=lr.seq;lp.botDone=false;lp.botAt=Date.now()-1;tick(lr);assert.ok(Object.hasOwn(lr.answers,lp.id));
+await la('answer',{seq:lr.seq,value:lr.s.opts[0]});
+let ld=await api({op:'answer',code:lb.data.code,key:friend.data.key,seq:lr.seq,value:lr.s.opts[0]},sc.cookie);assert.equal(ld.data.phase,'result');assert.equal(ld.data.social.myProfile.xp,0);
+assert.equal((await account({op:'stats'},sa.cookie)).data.stats.practice.matches,2);
+await la('leave');await api({op:'leave',code:lb.data.code,key:friend.data.key},sc.cookie);assert.equal(rooms.has(lb.data.code),false);
+console.log('PASS lobby bot permissions, mixed rooms, bot removal and practice XP');
 let waiting=await api({op:'match-find',game:'quiz'},sa.cookie);assert.equal(waiting.data.status,'waiting');
 let separate=await api({op:'match-find',game:'chess'},sc.cookie);assert.equal(separate.data.status,'waiting');assert.equal((await api({op:'match-cancel'},sc.cookie)).data.status,'cancelled');
 let matched=await api({op:'match-find',game:'quiz'},sb.cookie);assert.equal(matched.data.status,'matched');let first=await api({op:'match-poll'},sa.cookie);assert.equal(first.data.status,'matched');assert.equal(first.data.code,matched.data.code);assert.equal(first.data.players.length,2);assert.equal(first.data.players.some(p=>p.bot),false);assert.equal(first.data.social.mode,'quick');assert.equal((await api({op:'join',code:first.data.code},sc.cookie)).status,400);
