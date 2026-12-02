@@ -325,5 +325,5 @@ if(u.pathname==='/api'&&['create','join'].includes(b.op)){
  let r=rooms.get(String(b.code)),p=r?.players.find(p=>p.key===b.key&&p.account===account.nameKey);if(!p)return send(res,403,{error:'Oda bağlantısı sona erdi.'});
  r.touched=now();p.lastSeen=now();if(u.pathname==='/api/voice')return send(res,200,social.voice(r,p,b));
  tick(r);await social.award(r);if(b.op!=='poll')action(r,p,b);await social.award(r);return send(res,200,b.op==='leave'?{ok:true}:view(r,p))
- }catch(e){send(res,e.status||400,{error:e.message||'İşlem başarısız.'})}});
+ }catch(e){if(e.code==='ACCOUNT_BANNED')res.setHeader('Set-Cookie','mola5_session=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0');send(res,e.status||400,{error:e.message||'İşlem başarısız.',...(e.code==='ACCOUNT_BANNED'?{code:e.code,ban:e.ban}:{})})}});
 const timer=setInterval(()=>{for(let[code,r]of rooms){if(now()-r.touched>7200000)rooms.delete(code);else{tick(r);social.award(r).catch(e=>console.error('XP save:',e.message))}}},1000);timer.unref();if(require.main===module)social.ready.then(()=>server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Mola5 ready'))).catch(()=>{process.exitCode=1});module.exports={server,rooms,create,join,action,view,catalog,tick,battleDictionary};
