@@ -93,7 +93,7 @@ const catalog=Object.entries(games).map(([id,[name,icon,cat,desc,min]])=>({id,na
 const chess=require('./chess');
 const quizBank=require('./quiz-bank');
 const anagramBank=require('./anagram-bank');
-const social=require('./social').createSocial(rooms,catalog,{memory:require.main!==module});
+const social=require('./social').createSocial(rooms,catalog,{memory:require.main!==module,removePlayer:(r,p)=>action(r,p,{op:'leave'})});
 const battleDictionary=new Set(require('an-array-of-english-words').filter(w=>/^[a-z]+$/.test(w)&& (w.length>1||w==='a'||w==='i')));
 if(battleDictionary.size<100000)throw Error('Word Battle English dictionary is incomplete');
 const battleLetters='abcdefghijklmnoprstuvw';
@@ -315,7 +315,7 @@ if(req.method!=='POST'||!['/api','/api/account','/api/voice'].includes(u.pathnam
 if(req.headers?.['sec-fetch-site']==='cross-site')return send(res,403,{error:'Geçersiz istek kaynağı.'});
 let b=await body(req);await social.ready;
 if(u.pathname==='/api/account')return send(res,200,await social.account(req,res,b));
-let account=social.need(req);
+let account=social.need(req);social.roomAccess(account);
 if(u.pathname==='/api'&&['create','join'].includes(b.op)){
  let member=social.membership(account),out;
  if(member){if(b.op==='join'&&String(b.code)===member.r.code){out=member}else throw Object.assign(Error('Zaten bir odadasın: '+member.r.code+'. Önce o odaya dön veya ayrıl.'),{status:409})}
