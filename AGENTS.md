@@ -1,0 +1,3 @@
+# Mola5 update policy
+
+Owner requirement: Before every future code update, create a new Git branch `backup/before-<feature>-<date>` from the exact current `main` commit. Never overwrite or delete previous backup branches. Record the backup link in the delivery summary. Work on a separate feature branch for multi-file changes. Preserve existing account, moderation, voice, room and game behavior; use backward-compatible data changes. Run `npm test` and verify Render deploy status; do not claim unexecuted tests or live deployment. A code branch is a source-code backup, not a database backup. Never commit secrets, credentials, environment variables or live account data.
