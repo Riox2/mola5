@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict');const {server,create,join,action,view,catalog,rooms,tick,battleDictionary}=require('./server');
+const assert=require('node:assert/strict');const {server,create,join,action,view,catalog,rooms,tick,battleDictionary,trBattleDictionary}=require('./server');
 function sample(r,p){let s=r.s,g=r.game,f=r.phase;if(f==='write'){if(g==='lie')return ['Bir','İki','Üç'];return g==='bluff'?'yanlış tahmin':p.name+' cevabı'}if(f==='clue')return g==='clue'?'benzersiz'+p.name:g==='taboo'?'uzaktaki nesne':'ipucu';if(f==='guess'&&s.choices)return s.choices.find(x=>x.owner!==p.id).id;if(g==='scale')return s.secret;if(g==='fill')return s.target;if(g==='category')return Array(5).fill(s.letter+' örnek');if(g==='water')return {x:1,y:2,dir:'N'};if(g==='geo')return {lat:40,lon:30};if(s.opts.length)return s.opts.find(x=>!(['spy','impostor'].includes(g)&&f==='guess'&&x===p.id));return s.secret||'yanıt'}
 for(let g of catalog.filter(g=>!g.extra&&g.id!=='anagram')){let {r,p}=create('A');let players=[p,join(r,'B'),join(r,'C')];action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});for(let phase=0;phase<3&&r.phase!=='result';phase++){let old=r.phase;r.started=Date.now()-1000;if(old==='draw'){action(r,players.find(x=>x.id===r.s.actor),{op:'draw',line:[0,0,1,1]})}for(let p of players){let v=view(r,p);if(v.eligible&&!v.submitted&&r.phase===old){if(g.id==='fill'){action(r,p,{op:'hold',seq:r.seq});r.s.holds[p.id]=Date.now()-r.s.target*1000}action(r,p,{op:'answer',seq:r.seq,value:sample(r,p)})}}if(r.phase===old)throw Error(g.id+' failed to transition from '+old)}assert.equal(r.phase,'result',g.id);assert.ok(r.s.result.rows.length,g.id);action(r,p,{op:'next'});assert.equal(r.round,2);rooms.delete(r.code);console.log('PASS',g.id)}
 
@@ -75,6 +75,8 @@ assert.throws(()=>action(r,a,{op:'psych-penalty',seq:r.seq,target:b.id}));action
 
 
 
+{const {r,p}=create('A');const b=join(r,'B');action(r,p,{op:'config',game:'wordbattle',battleLanguage:'tr',rounds:1});action(r,p,{op:'start'});assert.equal(view(r,p).battleLanguage,'tr');assert.equal(view(r,p).view.dictionarySize,undefined);assert.ok(trBattleDictionary.size>=300000&&trBattleDictionary.size<=400000);let first=r.players[r.s.turn],other=r.players[1-r.s.turn];r.s.letter='i';assert.throws(()=>action(r,first,{op:'answer',seq:r.seq,value:'IŞIK'}));action(r,first,{op:'answer',seq:r.seq,value:'İNCİR'});assert.equal(r.s.letter,'r');action(r,other,{op:'answer',seq:r.seq,value:'RENK'});assert.equal(r.s.letter,'k');rooms.delete(r.code);console.log('PASS Turkish Word Battle: locale casing, dictionary size, language setting and chain')}
+
 const chess=require('./chess');
 function perft(s,d){if(!d)return 1;let n=0;for(let m of chess.legal(s))n+=perft(chess.apply(s,m),d-1);return n}
 for(let [fen,depth,expected] of [[chess.START,4,197281],['r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1',3,97862],['8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1',4,43238],['r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1',3,9467]])assert.equal(perft(chess.parse(fen),depth),expected);
@@ -121,6 +123,11 @@ async function testAdmin(){
  assert.equal((await request({op:'admin-list'},guest.cookie)).status,403);assert.equal((await request({op:'admin-action',kind:'ban',target:'HanOP'},guest.cookie)).status,403);
  assert.equal((await request({op:'admin-action',kind:'ban',target:'HanOP'},owner.cookie)).status,400);
  let a=social.need({headers:{cookie:owner.cookie}}),b=social.need({headers:{cookie:guest.cookie}}),room={code:'123456',players:[{id:'A',name:'HanOP'},{id:'B',name:'Ordinary'}],chat:[{name:'Ordinary',text:'test'}],phase:'lobby',voiceAllowed:true};localRooms.set(room.code,room);social.attach(room,room.players[0],a);social.attach(room,room.players[1],b);let p=room.players[1];
+ assert.equal((await request({op:'room-moderate',code:room.code,playerId:'A',kind:'kick'},guest.cookie)).status,403);
+ assert.equal((await request({op:'room-moderate',code:'wrong',playerId:'B',kind:'kick'},owner.cookie)).status,409);
+ room.players.push({id:'BOT',name:'Bot',bot:true});assert.equal((await request({op:'room-moderate',code:room.code,playerId:'BOT',kind:'ban'},owner.cookie)).status,200);assert.equal(room.players.some(x=>x.bot),false);
+ assert.equal((await request({op:'room-moderate',code:room.code,playerId:'B',kind:'mute',durationSeconds:30,scope:'chat'},owner.cookie)).status,200);
+ assert.equal((await request({op:'room-moderate',code:room.code,playerId:'B',kind:'unmute'},owner.cookie)).status,200);
  assert.equal(social.decorate(room,room.players[0]).admin,true);assert.equal(social.decorate(room,p).admin,false);
  assert.equal((await request({op:'admin-action',kind:'mute',target:'Ordinary',scope:'both',durationSeconds:300},owner.cookie)).status,200);
  assert.throws(()=>social.socialAction(room,p,{op:'chat',value:'test'}));assert.throws(()=>social.voice(room,p,{op:'join'}));
@@ -181,6 +188,10 @@ let matched=await api({op:'match-find',game:'quiz'},sb.cookie);assert.equal(matc
 await api({op:'leave',code:first.data.code,key:first.data.key},sa.cookie);await api({op:'leave',code:matched.data.code,key:matched.data.key},sb.cookie);
 let legacy=await account({op:'stats'},aa.cookie);assert.ok(legacy.data.stats.matches>=1);assert.ok(legacy.data.stats.games.some(x=>x.id==='majority'&&x.best===3));
 for(const g of catalog.filter(x=>x.solo)){let x=await api({op:'solo-create',game:g.id,difficulty:'easy'},sc.cookie);assert.equal(x.status,200,g.id+': '+JSON.stringify(x.data.error));assert.equal(x.data.players.filter(p=>p.bot).length,g.min-1,g.id);await api({op:'leave',code:x.data.code,key:x.data.key},sc.cookie)}
+let trSolo=await api({op:'solo-create',game:'wordbattle',difficulty:'medium',battleLanguage:'tr'},sc.cookie);assert.equal(trSolo.status,200);assert.equal(trSolo.data.battleLanguage,'tr');await api({op:'leave',code:trSolo.data.code,key:trSolo.data.key},sc.cookie);
+let qtr=await api({op:'match-find',game:'wordbattle',battleLanguage:'tr'},sa.cookie);assert.equal(qtr.data.status,'waiting');
+let qen=await api({op:'match-find',game:'wordbattle',battleLanguage:'en'},sb.cookie);assert.equal(qen.data.status,'waiting');
+await api({op:'match-cancel'},sa.cookie);await api({op:'match-cancel'},sb.cookie);
 console.log('PASS solo supported games, bot actions, private rooms, stats separation, matchmaking and queue cancellation');
 
 }finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
