@@ -12,6 +12,7 @@
   "dependencies": {
     "an-array-of-english-words": "2.0.0",
     "pg": "8.16.3",
-    "an-array-of-turkish-words": "1.2.0"
+    "an-array-of-turkish-words": "1.2.0",
+    "flag-icons": "7.5.0"
   }
 }
