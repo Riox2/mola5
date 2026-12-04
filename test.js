@@ -167,6 +167,30 @@ async function testAdmin(){
 (async()=>{await testAdmin();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let url='http://127.0.0.1:'+server.address().port;const api=async(x,cookie='',route='/api')=>{let res=await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(x)});return {status:res.status,data:await res.json(),cookie:(res.headers.get('set-cookie')||'').split(';')[0]}};
 const account=(x,cookie='')=>api(x,cookie,'/api/account'),voice=(x,cookie)=>api(x,cookie,'/api/voice'),list=async()=>(await(await fetch(url+'/api/public-rooms')).json()).rooms;
 try{assert.equal((await(await fetch(url+'/health')).json()).games,catalog.length);let html=await(await fetch(url)).text();assert.match(html,/Mola5/);for(let m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))new Function(m[1]);
+ // Test 1: publicly accessible, bilingual catalogue, every game guide and policy route.
+ for(const locale of ['','/en']){
+  for(const route of ['/','/games','/guide','/about','/privacy','/terms','/cookies','/contact',...catalog.map(g=>'/games/'+g.id)]){
+   const page=locale+(locale&&route==='/'?'':route);
+   const response=await fetch(url+page);assert.equal(response.status,200,page);
+   const content=await response.text();assert.ok(content.includes('<html lang="'+(locale?'en':'tr')+'">'),page);assert.match(content,/<h1>/);assert.match(content,/rel="canonical"/);assert.match(content,/rel="alternate" hreflang=/);assert.ok(!content.includes('id="authForm"'),page);assert.ok(!content.includes('adsbygoogle.js'),page);
+   for(const m of content.matchAll(/href="(\/[^"]*)"/g)){assert.ok(!m[1].includes('undefined'),page)}
+  }
+ }
+ const gameList=await(await fetch(url+'/games')).text();for(const g of catalog)assert.ok(gameList.includes('href="/games/'+g.id+'"'),g.id);
+ const siteMap=await(await fetch(url+'/sitemap.xml')).text();assert.match(siteMap,/<urlset/);for(const g of catalog)assert.ok(siteMap.includes('/games/'+g.id+'</loc>'),g.id);
+ assert.match(await(await fetch(url+'/robots.txt')).text(),/Sitemap: https:\/\/mola5\.onrender\.com\/sitemap\.xml/);
+ assert.equal((await fetch(url+'/games/does-not-exist')).status,404);
+ assert.equal((await fetch(url+'/en/not-found')).status,404);
+ const head=await fetch(url+'/privacy',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
+ console.log('PASS public site routes, bilingual catalogue, game guides, policy links, SEO and no active ads');
+ // Test 2: preserve existing game app, invite URLs and original authorization.
+ for(const route of ['/play','/play?lang=en','/?room=123456']){
+  const app=await fetch(url+route);assert.equal(app.status,200,route);assert.equal(app.headers.get('x-robots-tag'),'noindex');const source=await app.text();assert.match(source,/id="authForm"/);assert.match(source,/id="room"/);for(const m of source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))new Function(m[1]);
+ }
+ assert.equal((await api({op:'create'})).status,401);
+ const adFile=await fetch(url+'/ads.txt');if(!/^pub-\d{16}$/.test(process.env.ADSENSE_PUBLISHER_ID||''))assert.equal(adFile.status,404);else assert.match(await adFile.text(),/^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0/);
+ console.log('PASS preserved game application, invite URLs, login guard, JavaScript syntax and ads.txt validation');
+
 assert.equal((await api({op:'create',name:'Han'})).status,401);
 const pw='test-password-123';let aa=await account({op:'register',name:'Han',password:pw});assert.equal(aa.status,200);assert.ok(aa.cookie);assert.equal(aa.data.profile.name,'Han');assert.equal(aa.data.profile.passwordHash,undefined);
 assert.equal((await account({op:'register',name:' hAN ',password:pw})).status,409);assert.equal((await account({op:'login',name:'han',password:'wrong-password'})).status,401);let login=await account({op:'login',name:'hAN',password:pw});assert.equal(login.status,200);assert.equal(login.data.profile.name,'Han');
