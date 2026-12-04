@@ -9,7 +9,7 @@ function createLimiter({maxKeys=12000,clock=Date.now}={}){
   item.tokens=Math.min(burst,item.tokens+Math.max(0,now-item.seen)*perSecond/1000);item.seen=now;
   if(item.tokens<cost)return false;item.tokens-=cost;return true
  }
- return {allow,size:()=>buckets.size}
+ return {allow,size:()=>buckets.size,clear:()=>buckets.clear()}
 }
 function securityError(message,status){return Object.assign(new Error(message),{status})}
 const limiter=createLimiter();
@@ -42,4 +42,4 @@ function accountBudget(account,route,op){
  else if(op==='chat'||op==='react')requireBudget('chat:'+id,1.5,12);
  else requireBudget('action:'+id,8,32);
 }
-module.exports={createLimiter,requestGate,validateBody,accountBudget,requireBudget,securityError};
+module.exports={createLimiter,requestGate,validateBody,accountBudget,requireBudget,securityError,resetBudgetsForTests:()=>limiter.clear()};
