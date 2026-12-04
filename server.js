@@ -438,7 +438,9 @@ if(req.method==='GET'&&/^\/api\/melody\/audio\/[a-f0-9]{48}$/.test(u.pathname)){
  await social.ready;const account=social.need(req);social.roomAccess(account);const member=social.membership(account),r=member?.r;
  if(!r||r.game!=='music'||r.phase!=='x-choice'||r.s.musicToken!==u.pathname.split('/').pop()||!r.s.musicTrack)return send(res,404,{error:'Ses bulunamadı.'});
  const file=path.join(licensedMusicDir,r.s.musicTrack.file),type={'.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'}[path.extname(file)];const stat=fs.lstatSync(file);if(!type||!stat.isFile()||stat.size>2*1024*1024)return send(res,404,{error:'Ses bulunamadı.'});
- res.writeHead(200,{'Content-Type':type,'Content-Length':stat.size,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'inline'});const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());return stream.pipe(res)
+ let start=0,end=stat.size-1,status=200;const headers={'Content-Type':type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'inline','Accept-Ranges':'bytes'};
+ if(req.headers.range){const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);if(m&&(m[1]||m[2])){if(m[1]){start=Number(m[1]);end=m[2]?Math.min(Number(m[2]),end):end}else start=Math.max(0,stat.size-Number(m[2]));if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start<=end&&start<stat.size){status=206;headers['Content-Range']='bytes '+start+'-'+end+'/'+stat.size}else{res.writeHead(416,{'Content-Range':'bytes */'+stat.size});return res.end()}}else{res.writeHead(416,{'Content-Range':'bytes */'+stat.size});return res.end()}}
+ headers['Content-Length']=end-start+1;res.writeHead(status,headers);const stream=fs.createReadStream(file,{start,end});stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());return stream.pipe(res)
 }
 
 if(req.method==='GET'&&u.pathname==='/api/public-rooms')return send(res,200,{rooms:social.list()});
