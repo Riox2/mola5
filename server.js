@@ -33,7 +33,7 @@ eye:['Göz Kararı','👁️','Algı','Görseldeki noktaları ve oranları tahmi
 horse:['Dörtnala','🐎','Yarış','Bilgi sorularıyla atını ilerlet.',2],
 bomb:['Kelime Bombası','💣','Kelime','Verilen heceyi içeren kelimeyi zamanında yaz.',2],
 reverse:['Ters Kayıt','🎙️','Ses','Kısa bir kaydı tersten dinle ve ifadeyi bul.',3],
-music:['Hızlı Melodi','🎵','Ses','Türkçe şarkıların sanatçısını bul ve klasik melodileri tanı.',2]
+music:['Hızlı Melodi','🎵','Ses','Ses ipucunu dinle ve doğru cevabı bul.',2]
 };
 moreGames.pool=['8 Top Bilardo','🎱','Strateji','Üstten görünümde nişan al, vuruş gücünü ayarla ve 8 top bilardoda rakibini yen.',2];
 moreGames.uno=['UNO','🃏','Kart','Renk ve sayı eşleştir, özel kartlarla rakiplerini geç ve elini bitir.',2];
@@ -87,7 +87,7 @@ eye:'Noktalar yalnız 3,5 saniye görünür. Kaybolduğunda kaç nokta gördüğ
 horse:'Her tur dört seçenekli bir bilgi sorusunu cevapla. Doğru cevap atını ilerletir; hızlı doğru cevap daha fazla adım getirir. En ilerideki at finalde kazanır.',
 bomb:'Sırayla verilen heceyi içeren kullanılmamış bir kelime yaz. Süre 12 saniye; geçerli kelime 2 puan. Kullanılmış veya heceyi içermeyen kelime kabul edilmez. Sözlük kontrolü bu sürümde yoktur.',
 reverse:'Sıradaki anlatıcı gizli kısa ifadeyi mikrofonla kaydeder. Diğer oyuncular ters çevrilmiş kaydı dinler ve doğru ifadeyi tahmin eder. Doğru tahminler hız sırasına göre puan kazanır. Mikrofon izni anlatıcı için gereklidir; kayıt yalnızca oda içinde geçici olarak tutulur.',
-music:'Türkçe şarkı turlarında orijinal kaydı YouTube oynatıcısından dinle ve sanatçısını seç. Video başlığında sanatçı adı görünebilir. Klasik melodi turlarında kamu malı melodiyi hızlı veya yavaş dinle. Dört seçenek arasından doğru cevabı bul; hızlı doğru cevap daha çok puan getirir.'
+music:'Lisanslı kayıtlar mevcutsa ses klibini dinle ve sanatçıyı seç. Şarkı adı sonuçta açıklanır. Kayıt havuzu hazır değilse kamu malı klasik melodileri hızlı veya yavaş dinle. Dört seçenekten doğru cevabı bul.'
 };
 rules.pool='İki oyuncu sırayla beyaz topa vurur. Masa açıldıktan sonra ilk faulsüz sokulan renk grubu belirlenir: düz veya çizgili. Kendi grubundaki yedi topu bitir, sonra siyah 8 numaralı topu sok. Yanlış ilk temas, beyaz topun cebe girmesi, temas olmaması veya temas sonrası bant ya da cep olmaması fauldür; rakip beyaz topu boş noktaya koyar. Kendi topunu faulsüz sokarsan devam edersin. Erken veya faullü 8 top rakibe kazandırır. Açılışta 8 top tekrar masaya konur. Cep seçimi ve falso bu sürümde yoktur.';
 rules.uno='Yedi kartla başla. Ortadaki kartla aynı renk veya değeri oyna. Pas, yön değişimi, +2, renk değişimi ve +4 kartları vardır. +4 yalnızca aktif renkte kartın yoksa oynanabilir. Sıranda bir veya birden fazla kart çekebilir, ardından kart oynayabilir veya Pas ile sıranı bitirebilirsin. Kart çekmek süreyi yenilemez. Tek kart kaldığında UNO otomatik ilan edilir. İlk elini bitiren kazanır; kart cezaları üst üste eklenmez.';
@@ -130,16 +130,23 @@ const melodyBank=[
  ['Für Elise',[76,75,76,75,76,71,74,72,69,60,64,69]],
  ['Old MacDonald',[67,67,67,62,64,64,62,71,71,69,69,67]]
 ];
-// Turkish popular music questions; no audio downloads or altered commercial recordings.
-const turkishMusicBank=[
- ['Şımarık','Tarkan','cpp69ghR1IM'],['Hadi Bakalım','Sezen Aksu','KSlOGG5Ohgg'],['Rengârenk','Sertab Erener','KctSHOFo2ig'],['Gülpembe','Barış Manço',''],['Senden Daha Güzel','Duman',''],['Ele Güne Karşı','MFÖ',''],['Sil Baştan','Şebnem Ferah',''],['Paramparça','Teoman','lh4lMzVcM8A'],['Çakkıdı','Kenan Doğulu',''],['Kanatlarım Var Ruhumda','Nil Karaibrahimgil',''],['Bir Kadın Çizeceksin','maNga',''],['Ki Sen','Yalın',''],['Ben Böyleyim','Athena',''],['Öyle Kolaysa','Mabel Matiz',''],['Yakar Geçerim','Ajda Pekkan',''],['Bir Derdim Var','mor ve ötesi','7RW8n4iXZbA']
-];
+// Licensed, metadata-free audio clips only. The manifest is server-side, not public.
+const licensedMusicDir=path.join(__dirname,'licensed-music');
+function loadLicensedMusic(){
+ try{const list=JSON.parse(fs.readFileSync(path.join(licensedMusicDir,'manifest.json'),'utf8'));if(!Array.isArray(list))return [];
+ const seen=new Set();return list.slice(0,5000).filter(t=>{
+ if(!t||typeof t.title!=='string'||!t.title.trim()||typeof t.artist!=='string'||!t.artist.trim()||typeof t.license!=='string'||!t.license.trim()||!/^([a-zA-Z0-9_-]{8,80})\.(mp3|ogg|wav)$/.test(t.file||'')||seen.has(t.file))return false;
+ try{const file=path.join(licensedMusicDir,t.file),stat=fs.lstatSync(file);if(!stat.isFile()||stat.size<128||stat.size>2*1024*1024)return false;seen.add(t.file);return true}catch{return false}
+ }).map(t=>({title:t.title.trim().slice(0,120),artist:t.artist.trim().slice(0,120),file:t.file,license:t.license.trim().slice(0,400)}))
+ }catch{return []}
+}
+const licensedMusic=loadLicensedMusic();
 function extraStart(r){let s=r.s,g=r.game,ids=r.players.map(p=>p.id);s.ids=ids;if(g==='pool')return pool.start(r);if(g==='uno'||g==='worldquiz')return partyGames.start(r);
  switch(g){
  case 'chess':if(r.round===1)r.chessFirst=shuffle(ids);chess.start(r);break;
  case 'wordbattle':battleStart(r);break;
  case 'reverse':s.secret=pick(['Kırmızı elma','Sarı balon','Güzel hava','Beyaz kedi','Yeşil çanta','Hızlı tren','Soğuk su','Küçük kuş']);s.q='Gizli ifadeyi mikrofona oku.';phase(r,'x-record',60);break;
- case 'music':{if(r.round%2===1){const a=at(turkishMusicBank,1+Math.floor(r.round/2)+(r.questionOffset||0));s.secret=a[1];s.musicTrack={title:a[0],artist:a[1],videoId:a[2]};s.opts=shuffle([a[1],...shuffle(turkishMusicBank.filter(x=>x[1]!==a[1])).slice(0,3).map(x=>x[1])]);s.q='Bu şarkıyı kim seslendirdi? · '+a[0];}else{let a=at(melodyBank,Math.floor(r.round/2)+(r.questionOffset||0));s.secret=a[0];s.melody=a[1];s.opts=shuffle([a[0],...shuffle(melodyBank.filter(x=>x!==a)).slice(0,3).map(x=>x[0])]);s.q='Hangi melodi?';}phase(r,'x-choice',40);break;}
+ case 'music':{const artists=[...new Set(licensedMusic.map(t=>t.artist))];if(artists.length>=4){if(!r.musicDeck||r.round===1)r.musicDeck=shuffle(licensedMusic);const a=r.musicDeck[(r.round-1)%r.musicDeck.length];s.secret=a.artist;s.musicTrack=a;s.musicToken=crypto.randomBytes(24).toString('hex');s.opts=shuffle([a.artist,...shuffle(artists.filter(x=>x!==a.artist)).slice(0,3)]);s.q='Dinle: Bu şarkıyı kim seslendirdi?';}else{let a=at(melodyBank,r.round+(r.questionOffset||0));s.secret=a[0];s.melody=a[1];s.opts=shuffle([a[0],...shuffle(melodyBank.filter(x=>x!==a)).slice(0,3).map(x=>x[0])]);s.q='Hangi melodi?';}phase(r,'x-choice',40);break;}
  case 'psych':s.rules=shuffle(secretRules).slice(0,4);s.penalties=dict();s.penaltyEvents=[];s.target=null;s.question='';s.reply='';s.q='Psikiyatrist dışındaki oyuncular gizli kuralı seçsin.';phase(r,'x-rule',60);break;
  case 'estimate':[s.q,s.secret]=at(numeric,r.round);phase(r,'x-num',40);break;
  case 'order':{let[q,a]=at(ordering,r.round);s.q=q;s.order=[...a].sort((a,b)=>a[1]-b[1]);s.opts=shuffle(a.map(x=>x[0]));phase(r,'x-order',60);break;}
@@ -170,7 +177,7 @@ default:return ids;
 function extraView(r,p,v){let s=r.s,f=r.phase,id=p.id,g=r.game;v.opts=[];v.extra=true;v.mode=f;if(g==='pool'){pool.view(r,p,v);return v}if(g==='uno'||g==='worldquiz'){partyGames.view(r,p,v);return v}if(g==='chess'){v.chess=chess.view(r,p);v.turn=v.chess?.turn;return}v.turn=s.ids?.[s.turn];v.ruleOptions=f==='x-rule'&&id!==s.actor?s.rules:undefined;if(g==='psych'){if(['x-psych-guess','x-judge','result','finished'].includes(f)&&(id!==s.actor||['result','finished'].includes(f)))v.secret=s.secret;if(f==='x-judge')v.guess=s.guess;v.actor=s.actor;v.psychTarget=s.target;v.psychQuestion=s.question;v.psychReply=s.reply;v.psychPenalties=s.penalties;v.psychPenaltyEvents=s.penaltyEvents;v.psychCustom=f==='x-rule'&&id!==s.actor?s.customRule:undefined;v.psychVotes=f==='x-rule'&&id!==s.actor?Object.keys(r.answers).length:undefined;}
 if(g==='wordbattle'){v.lives=s.lives;v.letter=s.letter;v.lastWord=s.lastWord;v.move=s.move;v.battleLog=s.battleLog?.slice(-30)||[];v.wordCount=s.used?.length||0;v.winner=s.winner;v.battleLanguage=battleLang(r);}
 if(g==='reverse'){if(f==='x-record'&&id===s.actor)v.secret=s.secret;if(f==='x-record-guess')v.audio=s.audio;}
-if(g==='music'){v.melody=s.melody;v.opts=s.opts;if(s.musicTrack){if(['result','finished'].includes(f))v.musicTrack=s.musicTrack;else if(f==='x-choice')v.musicPlayback={videoId:s.musicTrack.videoId,query:s.musicTrack.artist+' '+s.musicTrack.title};}}
+if(g==='music'){v.melody=s.melody;v.opts=s.opts;if(s.musicTrack){if(['result','finished'].includes(f))v.musicTrack={title:s.musicTrack.title,artist:s.musicTrack.artist};else if(f==='x-choice')v.musicPlayback={url:'/api/melody/audio/'+s.musicToken};}}
 if(g==='estimate'&&f==='x-num-vote')v.choices=s.guesses.map((x,i)=>({id:String(i),label:String(x[1])}));
 if(g==='eye'&&f==='x-num'){v.dots=now()<r.started+3500?s.dots:[];v.lookUntil=r.started+3500;}
 if(g==='order')v.opts=s.opts;
@@ -427,6 +434,13 @@ if(req.method==='GET'&&/^\/flags\/[a-z]{2}\.svg$/.test(u.pathname)){const file=p
 if(req.method==='GET'&&u.pathname==='/health')return send(res,200,{ok:true,games:catalog.length});
 if(req.method==='GET'&&u.pathname==='/api/catalog')return send(res,200,catalog);
 if(req.method==='GET'&&u.pathname==='/api/music/search')return musicSearch(u,res);
+if(req.method==='GET'&&/^\/api\/melody\/audio\/[a-f0-9]{48}$/.test(u.pathname)){
+ await social.ready;const account=social.need(req);social.roomAccess(account);const member=social.membership(account),r=member?.r;
+ if(!r||r.game!=='music'||r.phase!=='x-choice'||r.s.musicToken!==u.pathname.split('/').pop()||!r.s.musicTrack)return send(res,404,{error:'Ses bulunamadı.'});
+ const file=path.join(licensedMusicDir,r.s.musicTrack.file),type={'.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'}[path.extname(file)];const stat=fs.lstatSync(file);if(!type||!stat.isFile()||stat.size>2*1024*1024)return send(res,404,{error:'Ses bulunamadı.'});
+ res.writeHead(200,{'Content-Type':type,'Content-Length':stat.size,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'inline'});const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());return stream.pipe(res)
+}
+
 if(req.method==='GET'&&u.pathname==='/api/public-rooms')return send(res,200,{rooms:social.list()});
 if(req.method!=='POST'||!['/api','/api/account','/api/voice'].includes(u.pathname))return send(res,404,{error:'Bulunamadı.'});
 if(req.headers?.['sec-fetch-site']==='cross-site')return send(res,403,{error:'Geçersiz istek kaynağı.'});
