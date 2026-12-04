@@ -16,7 +16,7 @@ const limiter=createLimiter();
 function requireBudget(key,rate,burst){if(!limiter.allow(key,rate,burst))throw securityError('Çok fazla istek. Daha sonra dene.',429)}
 function requestGate(req,u){
  if(req.url.length>2048)throw securityError('İstek büyük.',414);
- if(u.pathname.startsWith('/api/ ')||u.pathname.startsWith('/api/')||u.pathname==='/api'){
+ if(u.pathname.startsWith('/api/')||u.pathname==='/api'){
   requireBudget('global:api',350,700);
   if(req.method==='POST'){
    const origin=req.headers.origin;
