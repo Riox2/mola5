@@ -10,6 +10,20 @@ const fail=(m,status=400)=>Object.assign(Error(m),{status});
 const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const token=()=>crypto.randomBytes(32).toString('hex');
 const level=x=>1+Math.floor((x||0)/100);
+// Public Supabase Root 2021 CA, downloaded from the project's database settings.
+// Keep certificate and hostname verification enabled; never disable TLS verification.
+const SUPABASE_CA="-----BEGIN CERTIFICATE-----\nMIIDxDCCAqygAwIBAgIUbLxMod62P2ktCiAkxnKJwtE9VPYwDQYJKoZIhvcNAQEL\nBQAwazELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5l\ndyBDYXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJh\nc2UgUm9vdCAyMDIxIENBMB4XDTIxMDQyODEwNTY1M1oXDTMxMDQyNjEwNTY1M1ow\nazELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5ldyBD\nYXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJhc2Ug\nUm9vdCAyMDIxIENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQXW\nQyHOB+qR2GJobCq/CBmQ40G0oDmCC3mzVnn8sv4XNeWtE5XcEL0uVih7Jo4Dkx1Q\nDmGHBH1zDfgs2qXiLb6xpw/CKQPypZW1JssOTMIfQppNQ87K75Ya0p25Y3ePS2t2\nGtvHxNjUV6kjOZjEn2yWEcBdpOVCUYBVFBNMB4YBHkNRDa/+S4uywAoaTWnCJLUi\ncvTlHmMw6xSQQn1UfRQHk50DMCEJ7Cy1RxrZJrkXXRP3LqQL2ijJ6F4yMfh+Gyb4\nO4XajoVj/+R4GwywKYrrS8PrSNtwxr5StlQO8zIQUSMiq26wM8mgELFlS/32Uclt\nNaQ1xBRizkzpZct9DwIDAQABo2AwXjALBgNVHQ8EBAMCAQYwHQYDVR0OBBYEFKjX\nuXY32CztkhImng4yJNUtaUYsMB8GA1UdIwQYMBaAFKjXuXY32CztkhImng4yJNUt\naUYsMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAB8spzNn+4VU\ntVxbdMaX+39Z50sc7uATmus16jmmHjhIHz+l/9GlJ5KqAMOx26mPZgfzG7oneL2b\nVW+WgYUkTT3XEPFWnTp2RJwQao8/tYPXWEJDc0WVQHrpmnWOFKU/d3MqBgBm5y+6\njB81TU/RG2rVerPDWP+1MMcNNy0491CTL5XQZ7JfDJJ9CCmXSdtTl4uUQnSuv/Qx\nCea13BX2ZgJc7Au30vihLhub52De4P/4gonKsNHYdbWjg7OWKwNv/zitGDVDB9Y2\nCMTyZKG3XEu5Ghl1LEnI3QmEKsqaCLv12BnVjbkSeZsMnevJPs1Ye6TjjJwdik5P\no/bKiIz+Fq8=\n-----END CERTIFICATE-----\n";
+function databasePoolOptions(connectionString){
+ const url=new URL(connectionString);
+ const config={connectionString,max:2,connectionTimeoutMillis:8000};
+ if(url.hostname==='aws-0-eu-central-1.pooler.supabase.com'||url.hostname==='db.ywignggdjvxwxmwtocic.supabase.co'){
+  // node-postgres URL SSL options override the explicit ssl object.
+  for(const key of ['sslmode','ssl','sslcert','sslkey','sslrootcert','uselibpqcompat'])url.searchParams.delete(key);
+  config.connectionString=url.toString();
+  config.ssl={ca:SUPABASE_CA,rejectUnauthorized:true};
+ }
+ return config;
+}
 function createSocial(rooms,catalog,options={}){
  let accounts=new Map(),sessions=new Map(),pool=null,dirty=false,writeQueue=Promise.resolve(),lastSaveError=null,moderationLog=[];
  const ADMIN_KEY='hanop',credential=String(options.adminCredential??(options.memory?'':process.env.MOLA5_ADMIN_VERIFIER||'')),adminConfigured=/^[a-f0-9]{64}:[a-f0-9]{64}$/.test(credential);
@@ -22,7 +36,7 @@ function createSocial(rooms,catalog,options={}){
  const file=options.memory?null:process.env.MOLA5_DATA_FILE||path.join(__dirname,'.data','accounts.json');
  const durable=!!process.env.DATABASE_URL||!!process.env.MOLA5_DATA_FILE;
  function load(data){if(!data)return;accounts=new Map((data.accounts||[]).map(a=>[a.nameKey,a]));sessions=new Map((data.sessions||[]).filter(([,v])=>v.expires>Date.now()));moderationLog=Array.isArray(data.moderationLog)?data.moderationLog.slice(-100):[];}
- const ready=(async()=>{if(options.memory){await seedAdmin();return}if(process.env.DATABASE_URL){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:2,connectionTimeoutMillis:8000});await pool.query('CREATE TABLE IF NOT EXISTS mola5_social (id integer PRIMARY KEY, data jsonb NOT NULL)');const r=await pool.query('SELECT data FROM mola5_social WHERE id=1');if(r.rows[0])load(r.rows[0].data);else if(file&&fs.existsSync(file)){load(JSON.parse(fs.readFileSync(file,'utf8')));await pool.query('INSERT INTO mola5_social(id,data) VALUES(1,$1::jsonb)',[JSON.stringify(snapshot())])}}else if(file&&fs.existsSync(file))load(JSON.parse(fs.readFileSync(file,'utf8')));await seedAdmin();})().catch(e=>{lastSaveError=e;console.error('Mola5 profile store unavailable:',e.message);throw e});
+ const ready=(async()=>{if(options.memory){await seedAdmin();return}if(process.env.DATABASE_URL){const {Pool}=require('pg');pool=new Pool(databasePoolOptions(process.env.DATABASE_URL));await pool.query('CREATE TABLE IF NOT EXISTS mola5_social (id integer PRIMARY KEY, data jsonb NOT NULL)');const r=await pool.query('SELECT data FROM mola5_social WHERE id=1');if(r.rows[0])load(r.rows[0].data);else if(file&&fs.existsSync(file)){load(JSON.parse(fs.readFileSync(file,'utf8')));await pool.query('INSERT INTO mola5_social(id,data) VALUES(1,$1::jsonb)',[JSON.stringify(snapshot())])}}else if(file&&fs.existsSync(file))load(JSON.parse(fs.readFileSync(file,'utf8')));await seedAdmin();})().catch(e=>{lastSaveError=e;console.error('Mola5 profile store unavailable:',e.message);throw e});
  ready.catch(()=>{});
  function snapshot(){for(let [id,v] of sessions)if(v.expires<=Date.now())sessions.delete(id);return {accounts:[...accounts.values()],sessions:[...sessions],moderationLog}}
  function save(){dirty=true;if(options.memory){dirty=false;return Promise.resolve()}const data=JSON.stringify(snapshot());const work=writeQueue.catch(()=>{}).then(async()=>{if(pool)await pool.query('INSERT INTO mola5_social(id,data) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[data]);else{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',data,{mode:0o600});fs.renameSync(file+'.tmp',file)}lastSaveError=null;});writeQueue=work;return work.catch(e=>{lastSaveError=e;throw fail('Profil kaydedilemedi. Biraz sonra tekrar dene.',503)})}
