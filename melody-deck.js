@@ -4,7 +4,8 @@ function buildLibrary(tracks){return [...new Map(tracks.filter(t=>t.excerpt&&t.c
 function buildDeck(tracks,shuffle,previousArtist='',previousFile=''){
  const remaining=shuffle([...tracks]),deck=[];let artist=previousArtist,file=previousFile;
  while(remaining.length){
-  let index=remaining.findIndex(t=>t.artist!==artist&&t.file!==file);
+  const counts=new Map();for(const t of remaining)counts.set(t.artist,(counts.get(t.artist)||0)+1);
+  let index=-1;for(let i=0;i<remaining.length;i++){const t=remaining[i];if(t.artist===artist||t.file===file)continue;if(index<0||counts.get(t.artist)>counts.get(remaining[index].artist))index=i}
   if(index<0)index=remaining.findIndex(t=>t.file!==file);
   if(index<0)index=0;
   const [track]=remaining.splice(index,1);deck.push(track);artist=track.artist;file=track.file
