@@ -951,8 +951,8 @@ if(f==='x-judge'){h+='<div class="psych-box"><h3>Psikiyatristin tahmini</h3><p c
 el.innerHTML=h+'</section>';el.querySelectorAll('[data-psych-rule]').forEach(b=>b.onclick=()=>answer(v.ruleOptions[Number(b.dataset.psychRule)]));el.querySelectorAll('[data-psych-target]').forEach(b=>b.onclick=()=>act('psych-select',{target:b.dataset.psychTarget}));el.querySelectorAll('[data-psych-judge]').forEach(b=>b.onclick=()=>answer(b.dataset.psychJudge));let bind=(form,input,fn)=>{if($(form))$(form).onsubmit=e=>{e.preventDefault();let value=$(input).value.trim();if(value)fn(value)}};bind('psychCustomForm','psychCustomText',value=>act('psych-custom',{value}));bind('psychQuestionForm','psychQuestionText',value=>act('psych-question',{target:v.psychTarget,value}));bind('psychReplyForm','psychReplyText',value=>act('psych-reply',{question:v.psychQuestion,value}));bind('psychGuessForm','psychGuessText',value=>answer(value));if($('psychReport'))$('psychReport').onclick=()=>{if(confirm(chosen.name+' için kural ihlali bildirilsin mi?'))act('psych-penalty',{target:v.psychTarget})};updateClock()}
 function renderExtra(h,el,s,g,v){
  if(s.game==='psych'){renderPsych(el,s,g);return}
- let f=s.phase,ctl='';
- h+='<div class="question">'+esc(v.q)+'</div>'+helpBox(g,false);
+ let f=s.phase,ctl='',question=v.q;if(s.game==='music'&&document.documentElement.lang==='en')question=String(question).replace(/^Bu şarkıyı kim seslendirdi\?/,'Who performed this song?').replace(/^Hangi melodi\?$/,'Which melody?');
+ h+='<div class="question">'+esc(question)+'</div>'+helpBox(g,false);
  if(v.secret!==undefined)h+='<div class="secret">'+esc(v.secret)+'</div>';
  if(v.turn)h+='<p class="extra-info">Sıra: '+esc(playerName(v.turn))+'</p>';
  if(v.used?.length)h+='<p class="extra-info">Kullanılan kelimeler: '+v.used.map(esc).join(', ')+'</p>';if(v.guess)h+='<div class="status">Tahmin: '+esc(v.guess)+'</div>';
@@ -1135,7 +1135,7 @@ $('lobbyBotAdd').onclick=()=>act('bot-add',{difficulty:$('lobbyBotDifficulty').v
  const observer=new MutationObserver(records=>{observer.disconnect();try{for(const r of records){if(r.type==='characterData')textNode(r.target);else if(r.type==='attributes')attrNode(r.target);else for(const n of r.addedNodes)walk(n)}}finally{observe()}});
  function observe(){observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']})}
  function apply(){observer.disconnect();document.documentElement.lang=lang;document.querySelectorAll('[data-language-picker]').forEach(x=>x.value=lang);walk(document.body);observe()}
- document.querySelectorAll('[data-language-picker]').forEach(x=>x.onchange=()=>{lang=x.value==='en'?'en':'tr';try{localStorage.setItem('mola5.language',lang)}catch{}apply();if(state&&['uno','worldquiz','pool'].includes(state.game)&&state.phase!=='lobby'){renderPlay();updateClock()}});
+ document.querySelectorAll('[data-language-picker]').forEach(x=>x.onchange=()=>{lang=x.value==='en'?'en':'tr';try{localStorage.setItem('mola5.language',lang)}catch{}apply();if(state&&['uno','worldquiz','pool','music'].includes(state.game)&&state.phase!=='lobby'){renderPlay();updateClock()}});
  apply();
 })();
 
@@ -1175,7 +1175,7 @@ const gameEffects=(()=>{
  const specs={wood:[.075,[215,480,780],30,.09],paper:[.10,[290,710,1100],27,.44],water:[.12,[310,470,740],23,.12],felt:[.065,[160,330,560],42,.12],glass:[.13,[370,740,1110],25,.035],start:[.18,[330,495,660],19,.025],result:[.20,[392,587,784],16,.025],finish:[.26,[330,440,660],12,.02],error:[.09,[145,220,330],34,.08]};
  function buffer(kind){if(buffers.has(kind))return buffers.get(kind);const [duration,tones,decay,noise]=specs[kind]||specs.felt;let b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),out=b.getChannelData(0),smooth=0;for(let i=0;i<out.length;i++){const t=i/ctx.sampleRate;let random=Math.random()*2-1;smooth=.65*smooth+.35*random;let v=tones.reduce((sum,f,j)=>sum+Math.sin(2*Math.PI*f*t)*Math.exp(-(decay+j*9)*t)/(j+1),0)*.28;out[i]=(v+smooth*noise)*Math.min(1,t/.005)*Math.exp(-decay*t)*Math.min(1,(duration-t)/.012)}buffers.set(kind,b);return b}
  function play(kind,game){if(!enabled||!ctx||ctx.state!=='running'||document.hidden||activeAudio||$('recordClip')?.disabled)return;const now=performance.now();if(now-last<150||active.size>=2)return;last=now;try{let s=ctx.createBufferSource();s.buffer=buffer(kind==='move'?(groups[game]||'felt'):kind);s.connect(master);active.add(s);s.onended=()=>{active.delete(s);s.disconnect()};s.start()}catch{}}
- function transition(prev,s){if(!prev||prev.code!==s.code){if(s.phase!=='lobby')play('start',s.game);return}if(prev.phase===s.phase&&prev.round===s.round)return;
+ function transition(prev,s){if(!prev||prev.code!==s.code){if(s.phase!=='lobby'&&!['timing','collision','fill','music','reverse'].includes(s.game))play('start',s.game);return}if(prev.phase===s.phase&&prev.round===s.round)return;
   if(s.phase==='finished'){play('finish',s.game);return}if(s.phase==='result'){play('result',s.game);return}
   // Do not provide audible timing cues in timing/reflex games or interrupt music/recording rounds.
   if((prev.phase==='lobby'||prev.round!==s.round)&&!['timing','collision','fill','music','reverse'].includes(s.game))play('start',s.game)
@@ -1183,6 +1183,7 @@ const gameEffects=(()=>{
  function action(op,prev,s){if(!prev||!s||prev.code!==s.code||prev.phase==='lobby'||['result','finished'].includes(s.phase)||['timing','collision','fill','music','reverse'].includes(s.game))return;if(op==='answer'||op==='chess-move'||op==='psych-question'||op==='psych-reply')play('move',s.game)}
  return {transition,action};
 })();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const panel=document.querySelector('.song-reveal');const frame=panel?.querySelector('iframe');if(frame){frame.remove();const button=panel.querySelector('button');if(button)button.disabled=false}}});
 function showTurkishSongResult(el,s){
  if(s.game!=='music'||!['result','finished'].includes(s.phase)||!s.view?.musicTrack||el.querySelector('.song-reveal'))return;
  const track=s.view.musicTrack,en=document.documentElement.lang==='en',tr=(a,b)=>en?b:a,query=track.artist+' '+track.title;
