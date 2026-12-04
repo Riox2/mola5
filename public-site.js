@@ -51,7 +51,7 @@ eye:['Eye Estimate','Estimate visual quantities and proportions.'],
 horse:['Horse Race','Answer questions to move your horse forward.'],
 bomb:['Word Bomb','Write a word containing the required syllable before time runs out.'],
 reverse:['Reverse Recording','Listen to a short reversed recording and guess the phrase.'],
-music:['Fast Melody','Listen to a real licensed Turkish folk recording and identify the song from four choices. Classical melodies are used if the recording library is unavailable.'],
+music:['Fast Melody','Listen to a licensed recording at 3×, 2× or 1× speed. Correct answers earn 15, 10 or 5 points respectively; speed cannot increase again during the round. Classical melodies are used if recordings are unavailable.'],
 pool:['8-Ball Billiards','Aim your cue, adjust shot strength and compete in a top-down billiards game.'],
 uno:['Colour Match Cards','Match cards by colour or number; use action cards to empty your hand.'],
 worldquiz:['Flag Quiz','Identify countries from flags using four answer choices.']
