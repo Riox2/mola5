@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js"
+    "test": "node test.js",
+    "pretest": "node import-folk-music.js"
   },
   "engines": {
     "node": ">=18"
