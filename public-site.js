@@ -5,13 +5,13 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const publisher=()=>/^pub-\d{16}$/.test(process.env.ADSENSE_PUBLISHER_ID||'')?process.env.ADSENSE_PUBLISHER_ID:'';
 const email=()=>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(process.env.MOLA5_CONTACT_EMAIL||'')?process.env.MOLA5_CONTACT_EMAIL:'';
 const enGames={
-majority:['Majority','Pick one of two options in secret. Match the majority to score.'],
-either:['Two Choices','Choose between two preferences and compare your answers with friends.'],
-rating:['Rating Table','Rate each topic from 1 to 10 and compare the group average.'],
-tier:['Tier List','Rank foods from S to D and see which rankings match the majority.'],
+majority:['Majority','Predict the group’s majority choice. A unique majority earns 3 points; ties score zero.'],
+either:['Two Choices','Choose between difficult alternatives and compare vote percentages. No competitive points.'],
+rating:['Rating Table','Rate a topic from 1 to 10, then guess the group average to score.'],
+tier:['Tier List','Rank food, games, movies, cities, vehicles, music and activities from S to D.'],
 personality:['Personality Quiz','Choose answers that fit you and discover a playful, non-clinical personality result.'],
-food:['Food Table','Share food preferences anonymously and compare the group’s choices.'],
-vote:['Who Would?','Vote privately for the friend who best fits each prompt.'],
+food:['Food Table','Vote between dishes in a tournament; the winning dish faces the next challenger.'],
+vote:['Who Would?','Vote privately for the friend who best fits each prompt; only aggregate counts are revealed.'],
 author:['Whose Answer?','Write anonymously, then guess who wrote a revealed answer.'],
 lie:['Two Truths and a Lie','Tell two true stories and one false one; guess the lie.'],
 bluff:['Fake Fact','Invent a plausible wrong answer and spot the real fact.'],
