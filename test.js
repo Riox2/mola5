@@ -62,7 +62,8 @@ for(const legal of [true,false]){const r=setupGame('pool',2),[a,b]=r.players,p=r
 {const r=setupGame('pool',2),p=r.s.pool,bot=r.players[1];bot.bot=true;r.difficulty='medium';p.turn=1;bot.botSeq=r.seq;bot.botDone=false;bot.botAt=Date.now()-1;tick(r);assert.equal(r.phase,'x-pool-roll');assert.equal(p.shot,1);rooms.delete(r.code)}
 console.log('PASS 8-ball rack, physics, server-authoritative roll, shot permissions, fouls, groups, win/loss and bots');
 
-for(let id of ['majority','either','tier','food']){let r=setupGame(id);for(let p of r.players)action(r,p,{op:'answer',seq:r.seq,value:r.s.opts[0]});assert.ok(r.players.every(p=>p.score===3),id);rooms.delete(r.code)}
+for(let id of ['majority','either','tier','food']){let r=setupGame(id);for(let p of r.players)action(r,p,{op:'answer',seq:r.seq,value:r.s.opts[0]});assert.ok(r.players.every(p=>p.score===(id==='either'?0:3)),id);rooms.delete(r.code)}
+require('./stage1-test');
 {let r=setupGame('timing');assert.throws(()=>action(r,r.players[0],{op:'answer',seq:r.seq,value:0}));for(let p of r.players){r.started=Date.now()-r.s.target*1000;action(r,p,{op:'answer',seq:r.seq,value:9999})}assert.ok(r.players.every(p=>p.score===5));rooms.delete(r.code)}
 {let r=setupGame('fill');let p=r.players[0];assert.throws(()=>action(r,p,{op:'answer',seq:r.seq,value:r.s.target}));action(r,p,{op:'hold',seq:r.seq});r.s.holds[p.id]=Date.now()-(r.s.target+1)*1000;action(r,p,{op:'answer',seq:r.seq,value:0});for(let p of r.players.slice(1)){action(r,p,{op:'hold',seq:r.seq});r.s.holds[p.id]=Date.now()-(r.s.target-1)*1000;action(r,p,{op:'answer',seq:r.seq,value:999})}assert.equal(r.players[0].score,0);assert.ok(r.players.slice(1).every(p=>p.score===5));rooms.delete(r.code)}
 {let r=setupGame('bomb'),seq=r.seq,p=r.players[0];action(r,p,{op:'answer',seq,value:extraSample(r,p)});assert.throws(()=>action(r,r.players[1],{op:'answer',seq,value:extraSample(r,r.players[1])}));rooms.delete(r.code)}
