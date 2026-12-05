@@ -71,6 +71,7 @@ require('./stage1-test');
 {let r=setupGame('draw'),p=r.players.find(x=>x.id!==r.s.actor);assert.throws(()=>action(r,p,{op:'answer',seq:r.seq,value:'wrong'}));assert.equal(view(r,p).submitted,false);action(r,p,{op:'answer',seq:r.seq,value:r.s.secret});assert.equal(view(r,p).submitted,true);rooms.delete(r.code)}
 {let r=setupGame('author');for(let p of r.players)action(r,p,{op:'answer',seq:r.seq,value:'answer '+p.name});for(let i=0;i<3;i++){assert.ok(r.players.every(p=>view(r,p).eligible&&view(r,p).view.actor===undefined));let correct=r.s.choices.find(x=>x.correct).id;for(let p of r.players)action(r,p,{op:'answer',seq:r.seq,value:correct})}assert.equal(r.phase,'result');assert.ok(r.players.every(p=>p.score===6));rooms.delete(r.code)}
 require('./stage2-test');
+require('./stage3-test');
 console.log('PASS quality regressions: majority scoring, timing ties, server hold, stale phases, eye exposure, drawing retry, anonymous author');
 
 
