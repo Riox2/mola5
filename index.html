@@ -769,13 +769,13 @@ function enhanceStudio(el,s,g){
  case'personality':opts.forEach((b,i)=>mark(b,['✧','◈','☀','☾'][i%4]));tokens(strip,['Eğlencelik sonuç','Doğru/yanlış yok']);break;
  case'food':opts.forEach((b,i)=>{if(!/\p{Extended_Pictographic}/u.test(b.textContent))mark(b,['🍴','🥄'][i%2])});tokens(strip,['Lezzet düellosu','Kazanan sonraki tura kalır']);break;
  case'vote':opts.forEach(b=>{const p=s.players.find(x=>x.id===b.dataset.value);mark(b,p?.avatar||p?.name?.slice(0,2).toLocaleUpperCase('tr')||'●')});break;
- case'author':if(field)progress(field,()=>field.value.length+' / '+field.maxLength+' karakter',[field]);else opts.forEach((b,i)=>mark(b,'✉ '+(i+1)));break;
+ case'author':if(field)progress(field,()=>field.value.length+' / '+field.maxLength+' karakter',[field]);else{opts.forEach((b,i)=>mark(b,'✉ '+(i+1)));if(v.authorProgress)tokens(strip,['Cevap '+v.authorProgress.current+' / '+v.authorProgress.total,'Sonuçlar tüm cevaplar bitince açılır'])}break;
  case'lie':{const fs=qa('.multi');if(fs.length)progress(q('#multiForm'),()=>fs.filter(f=>f.value.trim()).length+' / 3 ifade hazır',fs);else opts.forEach((b,i)=>mark(b,'DOSYA '+(i+1)));break}
  case'bluff':if(field)progress(field,()=>field.value.trim().length+' karakter · Cevaplar anonim açılacak',[field]);else opts.forEach((b,i)=>mark(b,'🃏 '+(i+1)));break;
- case'clue':if(field&&phase==='clue'){field.placeholder='Tek sözcüklük ipucu';progress(field,()=>field.value.trim().split(/\s+/).filter(Boolean).length>1?'Tek sözcük kullan.':'İpucunu farklı ve anlaşılır tut.',[field])}break;
+ case'clue':tokens(strip,['Doğru tahmin +5','Benzersiz ipucu +2']);if(field&&phase==='clue'){field.placeholder='Tek sözcüklük ipucu';progress(field,()=>field.value.trim().split(/\s+/).filter(Boolean).length>1?'Tek sözcük kullan.':'İpucunu farklı ve anlaşılır tut.',[field])}break;
  case'scale':{const range=q('#scale');if(range){const ends=make('div','studio-scale');const p=String(v.q||'').split('←');ends.append(make('span','',p.length===2?'0 · '+p[0].trim():'0'),make('span','','50'),make('span','',p.length===2?p[1].trim()+' · 100':'100'));after(range,ends)}break}
- case'spy':tokens(strip,[phase==='clue'?'İpucu aşaması':'Şüpheli oylaması','Rolünü gizle']);opts.forEach((b,i)=>mark(b,'⌖ '+(i+1)));break;
- case'impostor':tokens(strip,[phase==='clue'?'Kimliğini koru':'Şüpheliyi belirle']);opts.forEach((b,i)=>mark(b,'? '+(i+1)));break;
+ case'spy':tokens(strip,[v.lastChance?'Son şans · Mekânı tahmin et':phase==='clue'?'Mekân sorgusu':'Şüpheli oylaması','Rolünü gizle']);opts.forEach((b,i)=>mark(b,'⌖ '+(i+1)));break;
+ case'impostor':tokens(strip,[v.lastChance?'Son şans · Kelimeyi tahmin et':phase==='clue'?'Kimliğini koru':'Şüpheliyi belirle']);opts.forEach((b,i)=>mark(b,'? '+(i+1)));break;
  case'timing':note(q('#timeButton'),'Klavye: DUR düğmesine odaklanıp Boşluk / Enter kullanabilirsin.');break;
  case'collision':note(q('#timeButton'),'Düğme veya klavye ile tek hamle yap.');break;
  case'fill':note(q('#holdButton'),'Dokunmatik, fare veya Boşluk / Enter ile basılı tutabilirsin.');break;
