@@ -2,11 +2,12 @@
 const assert=require('node:assert/strict');
 const {create,join,action,view,tick,rooms,catalog}=require('./server');
 const {banks,deck}=require('./social-game-bank');
-function setup(id,n=3,rounds=3){const {r,p}=create('A');for(let i=1;i<n;i++)join(r,'P'+i);action(r,p,{op:'config',game:id,rounds});action(r,p,{op:'start'});return r}
+const ownedRooms=new Set();
+function setup(id,n=3,rounds=3){const {r,p}=create('A');ownedRooms.add(r.code);for(let i=1;i<n;i++)join(r,'P'+i);action(r,p,{op:'config',game:id,rounds});action(r,p,{op:'start'});return r}
 function answer(r,p,value,seq=r.seq){action(r,p,{op:'answer',seq,value})}
 function all(r,values){r.players.forEach((p,i)=>answer(r,p,values[i]))}
 function scores(r){return r.players.map(p=>p.score)}
-function check(name,fn){try{fn();console.log('PASS stage1 '+name)}finally{for(const [key,r] of rooms)if(r.players[0]?.name==='A')rooms.delete(key)}}
+function check(name,fn){try{fn();console.log('PASS stage1 '+name)}finally{for(const key of ownedRooms)rooms.delete(key);ownedRooms.clear()}}
 check('catalog and unique decks',()=>{assert.equal(catalog.length,50);for(const [id,bank] of Object.entries(banks)){assert.ok(bank.length>=30);assert.equal(new Set(bank.map(x=>JSON.stringify(x))).size,bank.length,id);const d=deck(id,30,a=>[...a]);assert.equal(d.length,id==='food'?31:30);assert.equal(new Set(d.map(x=>JSON.stringify(x))).size,d.length,id)}});
 check('majority and ties',()=>{let r=setup('majority',2);all(r,r.s.opts);assert.deepEqual(scores(r),[0,0]);action(r,r.players[0],{op:'next'});all(r,[r.s.opts[0],r.s.opts[0]]);assert.deepEqual(scores(r),[3,3]);action(r,r.players[0],{op:'next'});answer(r,r.players[0],r.s.opts[0]);r.deadline=Date.now()-1;tick(r);assert.deepEqual(scores(r),[3,3])});
 check('either conversation no points',()=>{let r=setup('either');all(r,r.players.map(()=>r.s.opts[0]));assert.deepEqual(scores(r),[0,0,0]);assert.equal(r.s.result.social.items[0].percent,100)});
