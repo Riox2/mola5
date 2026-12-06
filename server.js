@@ -429,7 +429,7 @@ function advanceRound(r){clearAutoRound(r);if(r.round>=r.rounds){r.phase='finish
 function syncAutoRound(r){if(!autoRoundEligible(r)){if(r.autoNextAt||r.autoRoundTimer)clearAutoRound(r);return}if(r.autoNextAt)return;r.autoNextAt=now()+AUTO_ROUND_MS;const stamp=r.seq,round=r.round,result=r.s;const timer=setTimeout(()=>{if(rooms.get(r.code)!==r||r.seq!==stamp||r.round!==round||r.s!==result||!autoRoundEligible(r))return;tick(r)},AUTO_ROUND_MS);timer.unref();r.autoRoundTimer=timer}
 function tick(r){try{if(r.phase==='result'){syncAutoRound(r);if(autoRoundEligible(r)&&r.autoNextAt&&now()>=r.autoNextAt)advanceRound(r);return}botTick(r);if(r.game==='chess'&&r.phase==='x-chess'){chess.tick(r);return}if(r.deadline&&now()>=r.deadline)transition(r)}finally{syncAutoRound(r)}}
 function action(r,p,b){try{return performAction(r,p,b)}finally{syncAutoRound(r)}}
-function performAction(r,p,b){if(social.socialAction(r,p,b))return;if(typeof b.op==='string'&&b.op.startsWith('chess-'))return chess.action(r,p,b);let s=r.s;switch(b.op){case'bot-add':case'bot-remove':{
+function performAction(r,p,b){if(social.socialAction(r,p,b))return;if(r.mode==='chat'&&!['chat','leave'].includes(b.op))throw Error('Sohbet odasında oyun başlatılamaz.');if(typeof b.op==='string'&&b.op.startsWith('chess-'))return chess.action(r,p,b);let s=r.s;switch(b.op){case'bot-add':case'bot-remove':{
  if(p.id!==r.host||r.phase!=='lobby'||p.bot)throw Error('Yalnızca oda sahibi lobide botları yönetebilir.');
  if(r.mode==='quick')throw Error('Hızlı eşleşmede bot eklenemez.');
  if(b.op==='bot-remove'){const bot=r.players.filter(x=>x.bot).at(-1);if(!bot)throw Error('Çıkarılacak bot yok.');r.players=r.players.filter(x=>x!==bot);delete r.answers[bot.id];break;}
@@ -484,7 +484,7 @@ const server=http.createServer({maxHeaderSize:16384,requestTimeout:15000,headers
 if(req.method==='GET'&&u.pathname==='/preview'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Permissions-Policy':'microphone=(), camera=()','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"});return res.end(previewHTML())}
 
 // Preserve bookmarked invitations and the existing application for signed-in visitors.
-if((req.method==='GET'||req.method==='HEAD')&&(u.pathname==='/play'||(u.pathname==='/'&&(u.searchParams.has('room')||social.user(req))))){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, max-age=0, must-revalidate','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Permissions-Policy':'microphone=(self)'});return res.end(req.method==='HEAD'?undefined:index)}
+if((req.method==='GET'||req.method==='HEAD')&&(u.pathname==='/play'||(u.pathname==='/'&&(u.searchParams.has('room')||social.user(req))))){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, max-age=0, must-revalidate','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Permissions-Policy':'microphone=(self), display-capture=(self)'});return res.end(req.method==='HEAD'?undefined:index)}
 if(req.method==='GET'||req.method==='HEAD'){
  let payload=null,type='text/html; charset=utf-8';
  if(u.pathname==='/robots.txt'){payload=robots;type='text/plain; charset=utf-8'}
@@ -517,8 +517,8 @@ if(u.pathname==='/api'&&['match-find','match-poll','match-cancel'].includes(b.op
 if(u.pathname==='/api'&&['create','join'].includes(b.op)){
  queues.delete(account.nameKey);let member=social.membership(account),out;
  if(member){if(b.op==='join'&&String(b.code)===member.r.code){out=member}else throw Object.assign(Error('Zaten bir odadasın: '+member.r.code+'. Önce o odaya dön veya ayrıl.'),{status:409})}
- else if(b.op==='create'){if(b.game!==undefined&&!Object.hasOwn(games,b.game))throw Error('Oyun bulunamadı.');out=create(account.name);social.attach(out.r,out.p,account);out.r.visibility=b.visibility==='public'?'public':'private';out.r.voiceAllowed=b.voiceAllowed!==false;if(b.game)action(out.r,out.p,{op:'config',game:b.game})}
- else{let r=rooms.get(String(b.code));if(!r)throw Error('Oda bulunamadı.');if(r.mode==='solo'||r.mode==='quick')throw Error('Bu oda yalnızca eşleşen oyunculara açık.');if(r.players.length>=(maxBy[r.game]||12))throw Error('Oda dolu.');out={r,p:join(r,account.name)};social.attach(r,out.p,account)}
+ else if(b.op==='create'){if(b.roomType!==undefined&&!['game','chat'].includes(b.roomType))throw Error('Geçersiz oda türü.');if(b.game!==undefined&&!Object.hasOwn(games,b.game))throw Error('Oyun bulunamadı.');out=create(account.name);social.attach(out.r,out.p,account);out.r.visibility=b.visibility==='public'?'public':'private';out.r.voiceAllowed=b.voiceAllowed!==false;if(b.roomType==='chat'){out.r.mode='chat';out.r.voiceAllowed=true}else if(b.game)action(out.r,out.p,{op:'config',game:b.game})}
+ else{let r=rooms.get(String(b.code));if(!r)throw Error('Oda bulunamadı.');if(r.mode==='solo'||r.mode==='quick')throw Error('Bu oda yalnızca eşleşen oyunculara açık.');if(r.players.length>=(r.mode==='chat'?4:(maxBy[r.game]||12)))throw Error('Oda dolu.');out={r,p:join(r,account.name)};social.attach(r,out.p,account)}
  out.r.touched=now();out.p.lastSeen=now();return send(res,200,{key:out.p.key,...view(out.r,out.p)})}
  let r=rooms.get(String(b.code)),p=r?.players.find(p=>p.key===b.key&&p.account===account.nameKey);if(!p)return send(res,403,{error:'Oda bağlantısı sona erdi.'});
  r.touched=now();p.lastSeen=now();if(u.pathname==='/api/voice')return send(res,200,social.voice(r,p,b));
