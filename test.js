@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');const {server,create,join,action,view,catalog,rooms,tick,battleDictionary,trBattleDictionary}=require('./server');
-function sample(r,p){let s=r.s,g=r.game,f=r.phase;if(f==='write'){if(g==='lie')return ['Bir','İki','Üç'];return g==='bluff'?'yanlış tahmin':p.name+' cevabı'}if(f==='clue')return g==='clue'?'benzersiz'+p.name:g==='taboo'?'uzaktaki nesne':'ipucu';if(f==='guess'&&s.choices)return s.choices.find(x=>x.owner!==p.id&&!x.owners?.includes(p.id)).id;if(g==='scale')return s.secret;if(g==='fill')return s.target;if(g==='category')return Array(5).fill(s.letter+' örnek');if(g==='water')return {x:1,y:2,dir:'N'};if(g==='geo')return {lat:40,lon:30};if(s.opts.length)return s.opts.find(x=>!(['spy','impostor'].includes(g)&&f==='guess'&&x===p.id));return s.secret||'yanıt'}
+function sample(r,p){let s=r.s,g=r.game,f=r.phase;if(f==='write'){if(g==='lie')return ['Bir','İki','Üç'];return g==='bluff'?'yanlış tahmin':p.name+' cevabı'}if(f==='clue')return g==='clue'?'benzersiz'+p.name:g==='taboo'?['uzaktaki nesne','çok güzel bir şey','örneğin bambaşka','tarif ediyorum'].find(x=>!require('./drawing-game-bank').banned(x,[s.secret,s.banned])):'ipucu';if(f==='guess'&&s.choices)return s.choices.find(x=>x.owner!==p.id&&!x.owners?.includes(p.id)).id;if(g==='scale')return s.secret;if(g==='fill')return s.target;if(g==='category')return Array(5).fill(s.letter+' örnek');if(g==='water')return {x:1,y:2,dir:'N'};if(g==='geo')return {lat:40,lon:30};if(s.opts.length)return s.opts.find(x=>!(['spy','impostor'].includes(g)&&f==='guess'&&x===p.id));return s.secret||'yanıt'}
 for(let g of catalog.filter(g=>!g.extra&&g.id!=='anagram')){let {r,p}=create('A');let players=[p,join(r,'B'),join(r,'C')];action(r,p,{op:'config',game:g.id,rounds:3});action(r,p,{op:'start'});for(let phase=0;phase<20&&r.phase!=='result';phase++){let old=r.phase,stamp=r.seq;r.started=Date.now()-1000;if(old==='draw'){action(r,players.find(x=>x.id===r.s.actor),{op:'draw',line:[0,0,1,1]})}for(let p of players){let v=view(r,p);if(v.eligible&&!v.submitted&&r.phase===old&&r.seq===stamp){if(g.id==='fill'){action(r,p,{op:'hold',seq:r.seq});r.s.holds[p.id]=Date.now()-r.s.target*1000}action(r,p,{op:'answer',seq:r.seq,value:sample(r,p)})}}if(r.phase===old&&r.seq===stamp)throw Error(g.id+' failed to transition from '+old)}assert.equal(r.phase,'result',g.id);assert.ok(r.s.result.rows.length,g.id);action(r,p,{op:'next'});assert.equal(r.round,2);rooms.delete(r.code);console.log('PASS',g.id)}
 
 function extraSample(r,p){let s=r.s,f=r.phase,id=p.id;
@@ -21,6 +21,8 @@ case'x-oracle-vote':return String(s.deck.findIndex(x=>x.owner===s.actor));
 case'x-text':return 'Bir kedi';
 case'x-phone-draw':case'x-alien-draw':return [[0,0,1,1]];
 case'x-phone-guess':return 'Kedi';
+case'x-alien-discuss':return 'Çizim hakkında düşüncem';
+case'x-alien-rescue':return s.secret[0];
 case'x-alien-vote':return s.ids.find(x=>x!==id);
 case'x-card':{let i=s.hands[id].findIndex(c=>c.slice(0,-1)===s.top.slice(0,-1)||c.slice(-1)===s.top.slice(-1));return i<0?'draw':String(i)}
 case'x-night':return s.alive.find(x=>s.roles[id]!=='Vampir'||s.roles[x]!=='Vampir');
@@ -73,6 +75,7 @@ require('./stage1-test');
 require('./stage2-test');
 require('./stage3-test');
 require('./stage4-test');
+require('./stage5-test');
 console.log('PASS quality regressions: majority scoring, timing ties, server hold, stale phases, eye exposure, drawing retry, anonymous author');
 
 
