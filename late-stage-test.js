@@ -18,3 +18,11 @@ for(const g of ['tug','horse','geo','estimate','order']){const r=setup(g,3);try{
 {const r=setup('mafia',7);try{const d=r.players.find(p=>r.s.roles[p.id]==='Dedektif');assert.ok(d);const target=r.players.find(p=>p!==d);assert.throws(()=>send(r,d,d.id));send(r,d,target.id);for(const p of r.players.filter(p=>p!==d&&view(r,p).eligible))send(r,p,r.s.alive.find(x=>r.s.roles[p.id]!=='Vampir'||r.s.roles[x]!=='Vampir'));assert.equal(view(r,d).view.investigations.length,1);assert.equal(view(r,target).view.investigations,undefined)}finally{rooms.delete(r.code)}}
 {const r=setup('cards',3);try{const p=r.players[0];r.s.turn=0;r.s.top='🔴1';r.s.hands[p.id]=['🔴0','🔵2'];send(r,p,'0');assert.equal(r.s.turn,0);assert.match(r.s.lastCardEffect,/ek hamle/)}finally{rooms.delete(r.code)}}
 console.log('PASS stages 6–10 partial regression checks');
+
+assert.ok(bank.worldCities.length>=80);assert.equal(bank.bounds('world').minLon,-180);
+{const {r,p}=create('World');join(r,'Guest');try{action(r,p,{op:'config',game:'geo',geoMode:'world',rounds:3});action(r,p,{op:'start'});assert.equal(view(r,p).view.geoBounds.maxLon,180);send(r,p,{lat:0,lon:-130})}finally{rooms.delete(r.code)}}
+{const {r,p}=create('Flag');const q=join(r,'Guest');try{action(r,p,{op:'config',game:'worldquiz',flagContinent:'oceania',flagDifficulty:'hard',rounds:197});assert.equal(r.rounds,14);action(r,p,{op:'start'});assert.equal(r.deadline-r.started,12000);assert.equal(view(r,p).view.world.correct,undefined);send(r,p,r.s.world.correct);send(r,q,r.s.world.correct)}finally{rooms.delete(r.code)}}
+{const {r,p}=create('Cards');join(r,'Guest');try{action(r,p,{op:'config',game:'uno',unoMode:'single',rounds:1});action(r,p,{op:'start'});const a=r.players[r.s.turn];send(r,a,'draw');assert.throws(()=>send(r,a,'draw'))}finally{rooms.delete(r.code)}}
+{const r=setup('oracle',4);try{assert.equal(new Set(Object.values(r.s.hands).flat()).size,12);assert.ok(Object.values(r.s.hands).flat().every(x=>/^art-\d+-\d+$/.test(x)))}finally{rooms.delete(r.code)}}
+{const r=setup('district',4);try{const p=r.players.find(x=>x.id===r.s.leader);assert.equal(view(r,p).view.special,'rally');send(r,p,{op:'special'});assert.equal(view(r,p).view.special,null)}finally{rooms.delete(r.code)}}
+console.log('PASS world geography, regional flags, UNO option, illustrated cards and district abilities');
