@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict');
+const bank=require('./race-game-bank');
+const {create,join,action,view,rooms}=require('./server');
+assert.equal(bank.cities.length,81);
+assert.equal(new Set(bank.cities.map(x=>x[0])).size,81);
+assert.ok(bank.numeric.length>=1000);
+assert.equal(new Set(bank.numeric.map(x=>x[0])).size,bank.numeric.length);
+assert.ok(bank.ordering.length>=100);
+assert.ok(Math.abs(bank.km({lat:0,lon:0},{lat:0,lon:1})-111.195)<.1);
+assert.equal(bank.km({lat:40,lon:30},{lat:40,lon:30}),0);
+const w=bank.water([['a',{x:0,y:0,dir:'E'}],['b',{x:0,y:0,dir:'S'}],['c',{x:4,y:0,dir:'W'}]],[[2,0]]);
+assert.ok(w.collisions.has('a')&&w.collisions.has('b'));assert.equal(w.shots.c,undefined);
+function setup(game,n,rounds=3){const {r,p}=create('Late A');for(let i=1;i<n;i++)join(r,'Late '+i);action(r,p,{op:'config',game,rounds});action(r,p,{op:'start'});return r}
+function send(r,p,value){action(r,p,{op:'answer',seq:r.seq,value})}
+for(const g of ['tug','horse','geo','estimate','order']){const r=setup(g,3);try{assert.equal(r.raceDeck.length,r.rounds);assert.equal(new Set(r.raceDeck.map(x=>JSON.stringify(x))).size,r.rounds)}finally{rooms.delete(r.code)}}
+{const r=setup('water',3);try{const [a,b,c]=r.players;send(r,a,{x:1,y:2,dir:'E'});send(r,b,{x:1,y:2,dir:'N'});send(r,c,{x:4,y:2,dir:'W'});assert.equal(r.phase,'result');assert.equal(a.score,0);assert.equal(b.score,0);assert.ok(c.score>0)}finally{rooms.delete(r.code)}}
+{const r=setup('mafia',7);try{const d=r.players.find(p=>r.s.roles[p.id]==='Dedektif');assert.ok(d);const target=r.players.find(p=>p!==d);assert.throws(()=>send(r,d,d.id));send(r,d,target.id);for(const p of r.players.filter(p=>p!==d&&view(r,p).eligible))send(r,p,r.s.alive.find(x=>r.s.roles[p.id]!=='Vampir'||r.s.roles[x]!=='Vampir'));assert.equal(view(r,d).view.investigations.length,1);assert.equal(view(r,target).view.investigations,undefined)}finally{rooms.delete(r.code)}}
+{const r=setup('cards',3);try{const p=r.players[0];r.s.turn=0;r.s.top='🔴1';r.s.hands[p.id]=['🔴0','🔵2'];send(r,p,'0');assert.equal(r.s.turn,0);assert.match(r.s.lastCardEffect,/ek hamle/)}finally{rooms.delete(r.code)}}
+console.log('PASS stages 6–10 partial regression checks');

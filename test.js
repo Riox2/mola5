@@ -76,6 +76,7 @@ require('./stage2-test');
 require('./stage3-test');
 require('./stage4-test');
 require('./stage5-test');
+require('./late-stage-test');
 console.log('PASS quality regressions: majority scoring, timing ties, server hold, stale phases, eye exposure, drawing retry, anonymous author');
 
 
