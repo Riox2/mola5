@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test.js",
-    "pretest": "node import-folk-music.js"
+    "pretest": "node import-folk-music.js",
+    "test:chat": "node chat-beta-test.js"
   },
   "engines": {
     "node": ">=18"
