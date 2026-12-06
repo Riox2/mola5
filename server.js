@@ -434,7 +434,7 @@ function performAction(r,p,b){if(social.socialAction(r,p,b))return;if(r.mode==='
  if(r.mode==='quick')throw Error('Hızlı eşleşmede bot eklenemez.');
  if(b.op==='bot-remove'){const bot=r.players.filter(x=>x.bot).at(-1);if(!bot)throw Error('Çıkarılacak bot yok.');r.players=r.players.filter(x=>x!==bot);delete r.answers[bot.id];break;}
  if(!soloGames.has(r.game))throw Error('Bu oyun botları desteklemiyor.');
- if(r.players.length>=(r.mode==='chat'?4:(maxBy[r.game]||12)))throw Error('Oda dolu.');
+ if(r.players.length>=(maxBy[r.game]||12))throw Error('Oda dolu.');
  if(!['easy','medium','hard'].includes(b.difficulty))throw Error('Zorluk seç.');
  if(r.players.some(x=>x.bot)&&r.difficulty!==b.difficulty)throw Error('Önce botları çıkar.');
  r.difficulty=b.difficulty;let n=1;while(r.players.some(x=>x.name==='Mola Bot '+n))n++;
@@ -518,7 +518,7 @@ if(u.pathname==='/api'&&['create','join'].includes(b.op)){
  queues.delete(account.nameKey);let member=social.membership(account),out;
  if(member){if(b.op==='join'&&String(b.code)===member.r.code){out=member}else throw Object.assign(Error('Zaten bir odadasın: '+member.r.code+'. Önce o odaya dön veya ayrıl.'),{status:409})}
  else if(b.op==='create'){if(b.roomType!==undefined&&!['game','chat'].includes(b.roomType))throw Error('Geçersiz oda türü.');if(b.game!==undefined&&!Object.hasOwn(games,b.game))throw Error('Oyun bulunamadı.');out=create(account.name);social.attach(out.r,out.p,account);out.r.visibility=b.visibility==='public'?'public':'private';out.r.voiceAllowed=b.voiceAllowed!==false;if(b.roomType==='chat'){out.r.mode='chat';out.r.voiceAllowed=true}else if(b.game)action(out.r,out.p,{op:'config',game:b.game})}
- else{let r=rooms.get(String(b.code));if(!r)throw Error('Oda bulunamadı.');if(r.mode==='solo'||r.mode==='quick')throw Error('Bu oda yalnızca eşleşen oyunculara açık.');if(r.players.length>=(maxBy[r.game]||12))throw Error('Oda dolu.');out={r,p:join(r,account.name)};social.attach(r,out.p,account)}
+ else{let r=rooms.get(String(b.code));if(!r)throw Error('Oda bulunamadı.');if(r.mode==='solo'||r.mode==='quick')throw Error('Bu oda yalnızca eşleşen oyunculara açık.');if(r.players.length>=(r.mode==='chat'?4:(maxBy[r.game]||12)))throw Error('Oda dolu.');out={r,p:join(r,account.name)};social.attach(r,out.p,account)}
  out.r.touched=now();out.p.lastSeen=now();return send(res,200,{key:out.p.key,...view(out.r,out.p)})}
  let r=rooms.get(String(b.code)),p=r?.players.find(p=>p.key===b.key&&p.account===account.nameKey);if(!p)return send(res,403,{error:'Oda bağlantısı sona erdi.'});
  r.touched=now();p.lastSeen=now();if(u.pathname==='/api/voice')return send(res,200,social.voice(r,p,b));
