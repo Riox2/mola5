@@ -26,3 +26,8 @@ assert.ok(bank.worldCities.length>=80);assert.equal(bank.bounds('world').minLon,
 {const r=setup('oracle',4);try{assert.equal(new Set(Object.values(r.s.hands).flat()).size,12);assert.ok(Object.values(r.s.hands).flat().every(x=>/^art-\d+-\d+$/.test(x)))}finally{rooms.delete(r.code)}}
 {const r=setup('district',4);try{const p=r.players.find(x=>x.id===r.s.leader);assert.equal(view(r,p).view.special,'rally');send(r,p,{op:'special'});assert.equal(view(r,p).view.special,null)}finally{rooms.delete(r.code)}}
 console.log('PASS world geography, regional flags, UNO option, illustrated cards and district abilities');
+
+const {catalog,tick}=require('./server');
+assert.equal(catalog.length,50);assert.ok(bank.ordering.length>=200);
+for(const g of catalog.filter(g=>g.id!=='music'))for(const n of new Set([g.min,g.max])){const {r,p}=create('Timeout owner');try{for(let i=1;i<n;i++)join(r,'Timeout '+i);action(r,p,{op:'config',game:g.id,rounds:1});action(r,p,{op:'start'});for(let step=0;step<260&&!['result','finished'].includes(r.phase);step++){for(const player of r.players){const v=view(r,player);assert.equal(v.game,g.id);assert.equal(v.players.length,n)}r.deadline=Date.now()-1;tick(r)}assert.ok(['result','finished'].includes(r.phase),g.id+' did not finish for '+n+' players: '+r.phase);assert.ok(r.s.result,g.id+' missing result');if(r.phase==='result')action(r,p,{op:'next'});assert.equal(r.phase,'finished',g.id);action(r,p,{op:'lobby'});assert.equal(r.phase,'lobby');}finally{rooms.delete(r.code)}}
+console.log('PASS 49 games minimum/maximum player timeout, match end and lobby replay flows');
